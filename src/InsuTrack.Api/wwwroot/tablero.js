@@ -3,7 +3,7 @@
 const INTERVALO_MS = 3000;
 
 // Límites de temperatura del N1 en MODO_DEMO (rango real del producto: 2 a 8 °C).
-const LIMITES_TEMPERATURA = { min: 2, max: 25, demo: true };
+const LIMITES_TEMPERATURA = { min: 20, max: 23, demo: true };
 
 // Riesgos monitoreados: nodo, tipos de alerta y variables.
 const RIESGOS = [
@@ -42,7 +42,7 @@ const RANGO_MINIMO = { temperatura: 4, humedad: 20, aceleracion: 1.5, inclinacio
 const VISTAS = { resumen: "Resumen", nodos: "Nodos", mqtt: "Mensajes MQTT", base: "Base de datos", comandos: "Comandos", arquitectura: "Arquitectura", configuracion: "Configuración" };
 
 const INFO_NODO = {
-  N1: { responsable: "Caro", sensor: "DHT11 · DATA en D2", actuador: "Ventilador por relevador en D7 y LED rojo en D1", alerta: "Fuera de 2–25 °C (límites de la demo)", mac: "48:3F:DA:0C:DA:22" },
+  N1: { responsable: "Caro", sensor: "DHT11 · DATA en D2", actuador: "Ventilador por relevador en D7 y LED rojo en D1", alerta: "La placa alerta fuera de 2–25 °C; el tablero marca fuera de 20–23 °C", mac: "48:3F:DA:0C:DA:22" },
   N2: { responsable: "Andrés", sensor: "Botón de tapa en D5 y PIR en D6", actuador: "LED RGB en D1, D2 y D7", alerta: "Tapa abierta más de 30 s", mac: "30:83:98:86:04:44" },
   N3: { responsable: "Jhulyam", sensor: "ADXL345 por I2C · SDA D2, SCL D1", actuador: "Buzzer en D5", alerta: "Golpe de más de 2 g o inclinación de más de 45°", mac: "BC:DD:C2:24:6A:32" },
   N4: { responsable: "Dani", sensor: "Fotorresistencia en A0", actuador: "LED en D5", alerta: "Luz de más de 35 ADC dentro de la caja", mac: "08:3A:8D:D3:83:EB" },
@@ -358,7 +358,7 @@ function pintarVeredicto(ahora) {
   caja.innerHTML = t ? `${Number(t.valor).toFixed(1)}<small>°C</small>` : "—";
   document.getElementById("escala").innerHTML = dibujarEscala(t ? Number(t.valor) : null, lim);
   document.getElementById("pantalla-rango").innerHTML =
-    `El N1 alerta fuera de <b>${lim.min}–${lim.max}&nbsp;°C</b>${lim.demo ? " (límites de la demo)" : ""}` +
+    `El tablero marca fuera de <b>${lim.min}–${lim.max}&nbsp;°C</b>${lim.demo ? " (límites de la demo)" : ""}` +
     `${h ? ` · humedad <b>${Math.round(h.valor)}&nbsp;%</b>` : ""}`;
 }
 
