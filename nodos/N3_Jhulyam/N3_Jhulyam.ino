@@ -25,7 +25,7 @@ const char* TOPIC_RESPUESTA  = "insutrack/equipo/N3/respuesta";
 const bool MODO_DEMO = true;     // true: latido cada 30 s
 const bool MODO_PRUEBA = false;  // true: no manda a la API e imprime la lectura cada 500 ms
 
-const unsigned long INTERVALO_LECTURA_MS = 20;      // 50 Hz para no perder golpes
+const unsigned long INTERVALO_LECTURA_MS = 10;      // 100 Hz, igual que el sensor, para no perder golpes cortos
 const unsigned long INTERVALO_CAMBIO_MS = 1000;     // revisión de cambios para la API
 const unsigned long INTERVALO_VIVO_MS = 5000;
 const unsigned long LATIDO_MS = MODO_DEMO ? 30000 : 300000;  // máximo sin mandar nada a la API
