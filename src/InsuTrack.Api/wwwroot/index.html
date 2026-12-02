@@ -56,6 +56,14 @@
       </div>
     </section>
 
+    <section class="panel ancho-5" id="panel-caja" data-vistas="resumen">
+      <div class="panel-cabeza"><h2>La caja ahora</h2><span class="h2-sub">se mueve con lo que mandan los nodos</span></div>
+      <div class="caja" id="caja"></div>
+      <ul class="caja-estado" id="caja-estado"></ul>
+    </section>
+
+    <div class="medidores ancho-7" id="medidores" data-vistas="resumen" role="group" aria-label="Medidores en vivo"></div>
+
     <ol class="indicadores" id="indicadores" data-vistas="resumen" aria-label="Indicadores de las últimas 24 h"></ol>
 
     <section class="panel ancho-8 detalle" id="panel-grafica" data-vistas="resumen nodos" aria-labelledby="detalle-titulo">
@@ -63,8 +71,10 @@
         <h2 id="detalle-titulo">Detalle</h2>
         <div class="variables" id="variables" role="group" aria-label="Variable"></div>
         <div class="variables rango" id="rango" role="group" aria-label="Cuántas lecturas"><button type="button" data-rango="60" aria-pressed="true">Recientes</button><button type="button" data-rango="500" aria-pressed="false">Histórico</button></div>
+        <button type="button" id="boton-zoom" hidden>Quitar zoom</button>
       </div>
       <div class="grafica" id="grafica"></div>
+      <p class="nota">Arrastra sobre la gráfica para acercar y doble clic para regresar. Las franjas rojas son alertas de este nodo.</p>
     </section>
 
     <section class="panel ancho-4" id="panel-nodos" data-vistas="resumen nodos">
@@ -73,9 +83,13 @@
       <p class="nota"><b>En vivo:</b> MQTT cada 5 s, no se guarda. <b>Guardado:</b> HTTPS por alerta, cambio grande, comando o cada 30 s. <b>Energía:</b> USB en la demo; sin lectura de batería.</p>
     </section>
 
-    <section class="panel ancho-8 sin-relleno" id="panel-riesgos" data-vistas="resumen">
-      <div class="panel-cabeza"><h2>Riesgos</h2><span class="h2-sub">toca uno para ver su detalle</span></div>
-      <div class="riesgos" id="riesgos" role="list" aria-label="Los cinco riesgos de la carga"></div>
+    <section class="panel ancho-8" id="panel-linea" data-vistas="resumen">
+      <div class="panel-cabeza"><h2>Línea de tiempo de alertas</h2>
+        <div class="variables" id="rango-linea" role="group" aria-label="Periodo"><button type="button" data-min="15" aria-pressed="true">15 min</button><button type="button" data-min="60" aria-pressed="false">1 h</button><button type="button" data-min="1440" aria-pressed="false">24 h</button></div>
+      </div>
+      <div class="linea-tiempo" id="linea-tiempo"></div>
+      <div class="tooltip lt-tip" id="lt-tip"></div>
+      <p class="nota">Rojo: la alerta sigue abierta. Ámbar: ya terminó. Pasa el cursor para ver el detalle; clic para abrir ese nodo.</p>
     </section>
 
     <section class="panel ancho-4" id="panel-alertas" data-vistas="resumen base">
@@ -130,7 +144,7 @@
       <table class="tabla" id="tabla-comandos"></table>
     </section>
 
-    <section class="panel ancho-6" id="panel-flujo" data-vistas="arquitectura">
+    <section class="panel ancho-6" id="panel-flujo" data-vistas="resumen arquitectura">
       <div class="panel-cabeza"><h2>Flujo de datos</h2></div>
       <div class="cadena" id="flujo"></div>
       <p class="nota">Por MQTT pasa todo en vivo y no se guarda. A la base solo llega lo representativo, por HTTPS y firmado.</p>
@@ -264,6 +278,9 @@
     La página pide <code>GET /api/tablero</code> cada 3 s y las gráficas a <code>GET /api/mediciones</code>.
   </footer>
 
+  <div class="avisos" id="avisos" role="status" aria-live="polite"></div>
+
+  <script src="visual.js"></script>
   <script src="tablero.js"></script>
 </body>
 </html>

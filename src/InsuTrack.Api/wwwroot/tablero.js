@@ -66,6 +66,10 @@ let elegido = RIESGOS[0];
 let variableElegida = "temperatura";
 let ultimoVeredicto = "";
 let vuelta = 0;
+let zoomGrafica = null;     // { t0, t1 } en ms cuando se acercó la gráfica
+let arrastre = null;        // selección en curso sobre la gráfica
+let firmaGrafica = "";
+let flujoAntes = null;
 
 // utilidades
 
@@ -210,13 +214,16 @@ async function actualizar() {
     return;
   }
 
-  if (vuelta % 2 === 0) await cargarHistorias();
+  if (vuelta % 2 === 0) await Promise.all([cargarHistorias(), cargarEventos()]);
   vuelta++;
 
   const ahora = fecha(tablero.hora);
+  desfaseReloj = Date.now() - ahora.getTime();
   pintarConexiones(ahora);
   pintarVeredicto(ahora);
-  pintarRiesgos(ahora);
+  actualizarCaja(ahora);
+  actualizarMedidores(ahora);
+  pintarLineaTiempo(ahora);
   pintarDetalle();
   pintarNodos(ahora);
   pintarFlujo();
@@ -226,10 +233,11 @@ async function actualizar() {
   pintarMqtt();
   pintarLateral(ahora);
   pintarVistas(ahora);
+  revisarNovedades();
 }
 
 async function cargarHistorias() {
-  const pedidos = RIESGOS.map(r => ({ nodo: r.nodo, variable: r.variables[0], limite: 30 }));
+  const pedidos = MEDIDORES.map(m => ({ nodo: m.nodo, variable: m.variable, limite: 30 }));
   if (!pedidos.some(p => p.nodo === elegido.nodo && p.variable === variableElegida)) pedidos.push({ nodo: elegido.nodo, variable: variableElegida, limite: limiteHistoria });
   else pedidos.find(p => p.nodo === elegido.nodo && p.variable === variableElegida).limite = limiteHistoria;
 
@@ -399,52 +407,6 @@ function fraseOtrosRiesgos(evaluaciones) {
   return frases;
 }
 
-// hoja de recepción
-
-function pintarRiesgos(ahora) {
-  const caja = document.getElementById("riesgos");
-  caja.innerHTML = RIESGOS.map(riesgo => {
-    const e = evaluar(riesgo, ahora);
-    const elegidoAqui = riesgo.clave === elegido.clave;
-    return `
-      <button type="button" class="riesgo" role="listitem" data-clave="${riesgo.clave}" aria-pressed="${elegidoAqui}">
-        <span class="ico ${e.clase === "bien" ? "" : e.clase}"><svg viewBox="0 0 24 24" aria-hidden="true">${riesgo.icono}</svg></span>
-        <span class="riesgo-nombre">${riesgo.nombre}<small>${riesgo.nodo} · ${riesgo.sensor}</small></span>
-        ${figura(e.clase, e.veredicto)}
-        <span class="riesgo-evidencia">${e.evidencia}</span>
-        ${historiaChica(riesgo)}
-        <span class="riesgo-hace">${e.contacto ? hace(e.contacto, ahora) : "—"}</span>
-      </button>`;
-  }).join("");
-}
-
-function historiaChica(riesgo) {
-  const variable = riesgo.variables[0];
-  const puntos = historias[`${riesgo.nodo}|${variable}`] || [];
-  const W = 150, H = 36;
-  if (puntos.length < 2) return `<svg class="historia" viewBox="0 0 ${W} ${H}" aria-hidden="true"><line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" stroke="rgba(${C.acentoRgb},.18)" stroke-dasharray="3 4"/></svg>`;
-  const valores = puntos.map(p => p.valor);
-  let min = Math.min(...valores), max = Math.max(...valores);
-  const siNo = VARIABLES_SI_NO.includes(variable);
-  if (siNo) { min = 0; max = 1; }
-  if (variable === "temperatura") { min = Math.min(min, LIMITES_TEMPERATURA.min); max = Math.max(max, LIMITES_TEMPERATURA.max); }
-  const falta = (RANGO_MINIMO[variable] || 0) - (max - min);
-  if (!siNo && falta > 0) { min -= falta / 2; max += falta / 2; }
-  if (min === max) { min -= 1; max += 1; }
-  const x = i => i * W / (puntos.length - 1);
-  const y = v => 3 + (1 - (v - min) / (max - min)) * (H - 6);
-  let s = "";
-  if (variable === "temperatura") s += `<rect x="0" y="${y(LIMITES_TEMPERATURA.max)}" width="${W}" height="${y(LIMITES_TEMPERATURA.min) - y(LIMITES_TEMPERATURA.max)}" fill="rgba(${C.acentoRgb},.07)"/>`;
-  const trazo = siNo
-    ? puntos.map((p, i) => (i === 0 ? `${x(0)},${y(p.valor)}` : `${x(i).toFixed(1)},${y(puntos[i - 1].valor)} ${x(i).toFixed(1)},${y(p.valor)}`)).join(" ")
-    : puntos.map((p, i) => `${x(i).toFixed(1)},${y(p.valor).toFixed(1)}`).join(" ");
-  s += `<polyline fill="none" stroke="${C.acento}" stroke-width="2" stroke-linejoin="round" points="${trazo}"/>`;
-  if (variable === "temperatura") {
-    puntos.forEach((p, i) => { if (p.valor > LIMITES_TEMPERATURA.max || p.valor < LIMITES_TEMPERATURA.min) s += `<circle cx="${x(i)}" cy="${y(p.valor)}" r="2.5" fill="${C.critico}"/>`; });
-  }
-  return `<svg class="historia" viewBox="0 0 ${W} ${H}" role="img" aria-label="${puntos.length} lecturas guardadas de ${nombre(variable)}">${s}</svg>`;
-}
-
 // detalle del riesgo elegido
 
 function pintarDetalle() {
@@ -463,17 +425,35 @@ function pintarDetalle() {
     (filas || `<tr><td colspan="5" class="tenue">Todavía no hay lecturas guardadas de ${esc(nombre(variableElegida).toLowerCase())}.</td></tr>`);
 }
 
-function dibujarGrafica(puntos) {
+function dibujarGrafica(todos) {
   const caja = document.getElementById("grafica");
+  if (arrastre || !tablero) return;
+  const ahora = fecha(tablero.hora);
+  let puntos = todos;
+  if (zoomGrafica) {
+    const dentro = todos.filter(p => { const t = fecha(p.recibido_at).getTime(); return t >= zoomGrafica.t0 && t <= zoomGrafica.t1; });
+    if (dentro.length) puntos = dentro; else zoomGrafica = null;
+  }
+  document.getElementById("boton-zoom").hidden = !zoomGrafica;
+
+  const ancho = Math.max(caja.clientWidth, 320), alto = 260;
+  const eventos = eventosTodos.filter(e => e.nodo === elegido.nodo);
+  const enVivo = !nodoCallado(estadoNodo(nodoDe(elegido.nodo), ahora));
+  const ultimo = puntos[puntos.length - 1];
+  const firma = [elegido.nodo, variableElegida, todos.length, ultimo ? ultimo.id : "", zoomGrafica ? `${zoomGrafica.t0}-${zoomGrafica.t1}` : "", ancho,
+    document.documentElement.dataset.tema, enVivo, eventos.length, eventos.filter(e => !e.fin_at).length, eventos[0] ? eventos[0].id : ""].join("|");
+  if (firma === firmaGrafica) return;
+  firmaGrafica = firma;
+
   if (puntos.length === 0) {
     caja.innerHTML = `<div class="vacio">Sin lecturas guardadas de ${esc(nombre(variableElegida).toLowerCase())} en el ${elegido.nodo}.</div>`;
     return;
   }
 
-  const ancho = Math.max(caja.clientWidth, 320), alto = 260;
   const m = { izq: 46, der: 14, arr: 14, aba: 28 };
   const tiempos = puntos.map(p => fecha(p.recibido_at).getTime());
   let tMin = Math.min(...tiempos), tMax = Math.max(...tiempos);
+  if (zoomGrafica) { tMin = zoomGrafica.t0; tMax = zoomGrafica.t1; }
   if (tMin === tMax) { tMin -= 30000; tMax += 30000; }
   let vMin = Math.min(...puntos.map(p => p.valor)), vMax = Math.max(...puntos.map(p => p.valor));
   const esTemp = variableElegida === "temperatura";
@@ -484,6 +464,7 @@ function dibujarGrafica(puntos) {
 
   const x = t => m.izq + (t - tMin) / (tMax - tMin) * (ancho - m.izq - m.der);
   const y = v => m.arr + (1 - (v - vMin) / (vMax - vMin)) * (alto - m.arr - m.aba);
+  const aTiempo = px => tMin + (px - m.izq) / (ancho - m.izq - m.der) * (tMax - tMin);
 
   let s = "";
   if (esTemp) {
@@ -500,9 +481,22 @@ function dibujarGrafica(puntos) {
     s += `<line x1="${m.izq}" x2="${ancho - m.der}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(${C.acentoRgb},.08)"/>`;
     s += `<text x="${m.izq - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12.5" fill="${C.texto3}">${v.toFixed(paso < 1 ? 1 : 0)}</text>`;
   }
-  const etiqueta = texto => (tMax - tMin > 20 * 3600000 ? fechaCorta(texto) + " " : "") + hora(texto);
-  s += `<text x="${m.izq}" y="${alto - 8}" font-size="12.5" fill="${C.texto3}">${etiqueta(puntos[0].recibido_at)}</text>`;
-  s += `<text x="${ancho - m.der}" y="${alto - 8}" text-anchor="end" font-size="12.5" fill="${C.texto3}">${etiqueta(puntos[puntos.length - 1].recibido_at)}</text>`;
+
+  // alertas de este nodo como franjas sobre la curva
+  const alertas = [];
+  for (const e of eventos) {
+    const a = fecha(e.inicio_at).getTime(), b = e.fin_at ? fecha(e.fin_at).getTime() : ahora.getTime();
+    if (b < tMin || a > tMax) continue;
+    const x0 = x(Math.max(a, tMin)), x1 = x(Math.min(b, tMax));
+    alertas.push({ a, b, e });
+    s += `<rect x="${x0.toFixed(1)}" y="${m.arr}" width="${Math.max(2, x1 - x0).toFixed(1)}" height="${alto - m.arr - m.aba}" fill="${C.critico}" fill-opacity=".09"/>`;
+    s += `<line x1="${x0.toFixed(1)}" x2="${x0.toFixed(1)}" y1="${m.arr}" y2="${alto - m.aba}" stroke="${C.critico}" stroke-opacity=".7"/>`;
+    s += `<path d="M${(x0 - 5).toFixed(1)} ${m.arr - 8}h10l-5 7z" fill="${C.critico}"/>`;
+  }
+
+  const sello = t => (tMax - tMin > 20 * 3600000 ? fechaCorta(new Date(t)) + " " : "") + hora(new Date(t));
+  s += `<text x="${m.izq}" y="${alto - 8}" font-size="12.5" fill="${C.texto3}">${sello(tMin)}</text>`;
+  s += `<text x="${ancho - m.der}" y="${alto - 8}" text-anchor="end" font-size="12.5" fill="${C.texto3}">${sello(tMax)}</text>`;
   const trazo = puntos.map((p, k) => `${x(tiempos[k]).toFixed(1)},${y(p.valor).toFixed(1)}`).join(" ");
   s += `<polygon fill="rgba(${C.acentoRgb},.12)" points="${x(tiempos[0]).toFixed(1)},${alto - m.aba} ${trazo} ${x(tiempos[tiempos.length - 1]).toFixed(1)},${alto - m.aba}"/>`;
   s += `<polyline fill="none" stroke="${C.acento}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" points="${trazo}"/>`;
@@ -510,21 +504,40 @@ function dibujarGrafica(puntos) {
     const fuera = esTemp && (p.valor > LIMITES_TEMPERATURA.max || p.valor < LIMITES_TEMPERATURA.min);
     return `<circle cx="${x(tiempos[k])}" cy="${y(p.valor)}" r="${fuera ? 3.5 : 2.2}" fill="${fuera ? C.critico : C.acento}" stroke="${C.superficie}" stroke-width="2"/>`;
   }).join("");
+  if (enVivo && ultimo === todos[todos.length - 1]) {
+    s += `<circle class="g-vivo" cx="${x(tiempos[tiempos.length - 1])}" cy="${y(ultimo.valor)}" r="6"/>`;
+  }
   s += `<line id="guia" y1="${m.arr}" y2="${alto - m.aba}" stroke="${C.texto}" stroke-opacity=".5" visibility="hidden"/>`;
+  s += `<rect id="seleccion" y="${m.arr}" height="${alto - m.arr - m.aba}" fill="${C.acento}" fill-opacity=".18" stroke="${C.acento}" visibility="hidden"/>`;
   s += `<rect id="zona" x="${m.izq}" y="0" width="${ancho - m.izq - m.der}" height="${alto}" fill="transparent"/>`;
 
   caja.innerHTML = `<svg width="${ancho}" height="${alto}" viewBox="0 0 ${ancho} ${alto}" role="img" aria-label="${esc(nombre(variableElegida))} del ${elegido.nodo}, ${puntos.length} lecturas guardadas">${s}</svg><div class="tooltip" id="tooltip"></div>`;
 
-  const zona = document.getElementById("zona"), guia = document.getElementById("guia"), tip = document.getElementById("tooltip");
+  const zona = document.getElementById("zona"), guia = document.getElementById("guia"), tip = document.getElementById("tooltip"), sel = document.getElementById("seleccion");
+  const posicion = evento => Math.min(ancho - m.der, Math.max(m.izq, evento.clientX - caja.getBoundingClientRect().left));
+  zona.addEventListener("mousedown", evento => {
+    evento.preventDefault();
+    const px = posicion(evento);
+    arrastre = { x0: px, x1: px, aTiempo };
+  });
   zona.addEventListener("mousemove", evento => {
-    const mx = evento.clientX - caja.getBoundingClientRect().left;
+    const mx = posicion(evento);
+    if (arrastre) {
+      arrastre.x1 = mx;
+      sel.setAttribute("x", Math.min(arrastre.x0, mx));
+      sel.setAttribute("width", Math.abs(mx - arrastre.x0));
+      sel.setAttribute("visibility", "visible");
+    }
     let k = 0;
     for (let i = 1; i < puntos.length; i++) if (Math.abs(x(tiempos[i]) - mx) < Math.abs(x(tiempos[k]) - mx)) k = i;
+    const alerta = alertas.find(al => tiempos[k] >= al.a && tiempos[k] <= al.b);
     guia.setAttribute("x1", x(tiempos[k])); guia.setAttribute("x2", x(tiempos[k])); guia.setAttribute("visibility", "visible");
     tip.style.display = "block"; tip.style.left = x(tiempos[k]) + "px"; tip.style.top = y(puntos[k].valor) + "px";
-    tip.textContent = `${valorConUnidad(puntos[k].variable, puntos[k].valor, puntos[k].unidad)} · ${hora(puntos[k].recibido_at)} · ${puntos[k].motivo || ""}`;
+    tip.textContent = `${valorConUnidad(puntos[k].variable, puntos[k].valor, puntos[k].unidad)} · ${hora(puntos[k].recibido_at)} · ${puntos[k].motivo || ""}` +
+      (alerta ? ` · en alerta: ${nombre(alerta.e.tipo)}` : "");
   });
   zona.addEventListener("mouseleave", () => { guia.setAttribute("visibility", "hidden"); tip.style.display = "none"; });
+  zona.addEventListener("dblclick", () => { zoomGrafica = null; firmaGrafica = ""; pintarDetalle(); });
 }
 
 // columna técnica
@@ -545,6 +558,15 @@ function pintarNodos(ahora) {
 function pintarFlujo() {
   const n = x => Number(x).toLocaleString("es-MX");
   const guardadas = tablero.indicadores.mediciones_guardadas_24h;
+  const salida = (tablero.mqtt_recientes || []).find(m => m.direccion === "salida");
+  const cuenta = { vivo: tablero.mensajes_vivo, guardadas, comando: salida ? salida.hora : "" };
+  let pulsos = "";
+  if (flujoAntes) {
+    if (cuenta.vivo > flujoAntes.vivo) pulsos += `<circle class="viaje viaje-mqtt" r="4"/>`;
+    if (cuenta.guardadas > flujoAntes.guardadas) pulsos += `<circle class="viaje viaje-https" r="4"/><circle class="viaje viaje-base" r="4"/>`;
+    if (cuenta.comando && cuenta.comando !== flujoAntes.comando) pulsos += `<circle class="viaje viaje-comando" r="4"/>`;
+  }
+  flujoAntes = cuenta;
   const caja = (x, texto) => `<rect x="${x}" y="64" width="76" height="44" rx="2" fill="${C.superficie}" stroke="${C.acento}" stroke-opacity=".6"/>
     <text x="${x + 38}" y="91" text-anchor="middle" font-size="15" font-weight="600" fill="${C.texto}">${texto}</text>`;
   const etiqueta = (x, y, numero, texto, anclaje = "middle") => `<text x="${x}" y="${y}" text-anchor="${anclaje}" font-size="14" fill="${C.texto2}"><tspan font-size="17" font-weight="700" fill="${C.texto}">${numero}</tspan> ${texto}</text>`;
@@ -564,6 +586,7 @@ function pintarFlujo() {
       ${etiqueta(207, 146, n(tablero.mensajes_rechazados), "rechazados", "start")}
       <path d="M172 110 V172 H40 V112" fill="none" stroke="${C.acento}" stroke-opacity=".7" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#punta)"/>
       <text x="98" y="161" text-anchor="middle" font-size="14" fill="${C.texto2}">comandos firmados</text>
+      ${pulsos}
     </svg>`;
 }
 
@@ -754,7 +777,7 @@ function aplicarVista() {
   document.querySelectorAll(".lateral a[data-vista]").forEach(a => a.classList.toggle("activo", a.dataset.vista === vista));
   document.getElementById("vista-nombre").textContent = VISTAS[vista];
   if (vista === "base") cargarUltimas();
-  if (tablero) { pintarVistas(fecha(tablero.hora)); dibujarGrafica(historias[`${elegido.nodo}|${variableElegida}`] || []); }
+  if (tablero) { pintarVistas(fecha(tablero.hora)); dibujarGrafica(historias[`${elegido.nodo}|${variableElegida}`] || []); pintarLineaTiempo(fecha(tablero.hora)); }
 }
 
 function pintarVistas(ahora) {
@@ -843,22 +866,57 @@ function pintarParametros() {
 
 // arranque
 
-function elegir(clave) {
+function elegir(clave, variable) {
   elegido = RIESGOS.find(r => r.clave === clave) || RIESGOS[0];
-  variableElegida = elegido.variables[0];
-  cargarHistorias().then(() => { if (tablero) { pintarDetalle(); pintarRiesgos(fecha(tablero.hora)); pintarComandos(); pintarMqtt(); pintarLateral(fecha(tablero.hora)); } });
+  variableElegida = elegido.variables.includes(variable) ? variable : elegido.variables[0];
+  zoomGrafica = null;
+  const repintar = () => {
+    if (!tablero) return;
+    const ahora = fecha(tablero.hora);
+    pintarDetalle(); actualizarMedidores(ahora); actualizarCaja(ahora); pintarComandos(); pintarMqtt(); pintarLateral(ahora);
+  };
+  repintar();
+  cargarHistorias().then(repintar);
 }
 
 function iniciar() {
-  document.getElementById("riesgos").addEventListener("click", e => {
-    const fila = e.target.closest(".riesgo");
-    if (fila) elegir(fila.dataset.clave);
+  construirCaja();
+  construirMedidores();
+  iniciarLineaTiempo();
+  document.getElementById("medidores").addEventListener("click", e => {
+    const m = e.target.closest(".medidor");
+    if (m) elegir(m.dataset.clave, m.dataset.variable);
+  });
+  const dibujo = document.getElementById("caja");
+  dibujo.addEventListener("click", e => {
+    const n = e.target.closest(".c-nodo");
+    if (n) elegir(n.dataset.clave);
+  });
+  dibujo.addEventListener("keydown", e => {
+    const n = e.target.closest(".c-nodo");
+    if (n && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); elegir(n.dataset.clave); }
+  });
+  document.getElementById("boton-zoom").addEventListener("click", () => { zoomGrafica = null; firmaGrafica = ""; pintarDetalle(); });
+  window.addEventListener("mouseup", () => {
+    if (!arrastre) return;
+    const a = arrastre;
+    arrastre = null;
+    if (Math.abs(a.x1 - a.x0) > 8) zoomGrafica = { t0: a.aTiempo(Math.min(a.x0, a.x1)), t1: a.aTiempo(Math.max(a.x0, a.x1)) };
+    firmaGrafica = "";
+    if (tablero) pintarDetalle();
+  });
+  window.addEventListener("resize", () => {
+    if (!tablero) return;
+    firmaGrafica = "";
+    pintarDetalle();
+    pintarLineaTiempo(fecha(tablero.hora));
   });
   document.getElementById("variables").addEventListener("click", e => {
     const b = e.target.closest("button[data-variable]");
     if (!b) return;
     variableElegida = b.dataset.variable;
-    cargarHistorias().then(pintarDetalle);
+    zoomGrafica = null;
+    cargarHistorias().then(() => { pintarDetalle(); if (tablero) actualizarMedidores(fecha(tablero.hora)); });
   });
   document.getElementById("selector-nodo").addEventListener("click", e => {
     const b = e.target.closest("button[data-clave]");
@@ -893,6 +951,7 @@ function iniciar() {
     const b = e.target.closest("button[data-rango]");
     if (!b) return;
     limiteHistoria = Number(b.dataset.rango);
+    zoomGrafica = null;
     document.querySelectorAll("#rango button").forEach(x => x.setAttribute("aria-pressed", x === b));
     cargarHistorias().then(pintarDetalle);
   });
@@ -922,6 +981,7 @@ function iniciar() {
   actualizar();
   setInterval(actualizar, INTERVALO_MS);
   setInterval(() => { if (vista === "base") cargarUltimas(); }, 6000);
+  setInterval(ticTapa, 1000);
 }
 
 iniciar();
