@@ -416,15 +416,15 @@ void procesarNodo() {
   if (hayLuzDirecta && !habiaLuzDirecta) {
     Serial.print("¡ALERTA! La insulina se está exponiendo a luz directa | Lectura luz (ADC): ");
     Serial.println(lecturaLuz);
+    publicarEstado("alerta:luz");
     enviarEvento("luz", "inicio", lecturaLuz, "umbral " + String(UMBRAL_LUZ) + " ADC");
     enviarMedicion("LDR", "luz_adc", lecturaLuz, "ADC", "alerta");
-    publicarEstado("alerta:luz");
   } else if (!hayLuzDirecta && habiaLuzDirecta) {
     Serial.print("Vuelve a condición normal | Lectura luz (ADC): ");
     Serial.println(lecturaLuz);
+    publicarEstado("normal");
     enviarEvento("luz", "fin", lecturaLuz, "bajo de " + String(UMBRAL_LUZ_APAGADO) + " ADC");
     enviarMedicion("LDR", "luz_adc", lecturaLuz, "ADC", "alerta");
-    publicarEstado("normal");
   } else if (fabs(lecturaLuz - ultimoValorEnviado) >= CAMBIO_MINIMO) {
     enviarMedicion("LDR", "luz_adc", lecturaLuz, "ADC", "cambio");
   }

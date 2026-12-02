@@ -30,9 +30,9 @@ Un sketch por nodo (NodeMCU ESP8266). Todos siguen el mismo contrato con la API 
 | N2 | Botón de tapa en D5 (a GND: presionado = cerrada); PIR en D6 (5 V por VIN) | LED RGB: R D1, G D2, B D7 |
 | N3 | ADXL345: SDA D2, SCL D1, VCC 3V3, GND, CS a 3V3, SDO a GND | Buzzer en D5 |
 | N4 | Fotorresistencia en A0 (divisor) | LED en D5 |
-| N5 | HX711: DT D5, SCK D6 | LED RGB: R D1, G D2, B D7 |
+| N5 | HX711: DT D5, SCK D4 | LED RGB: R D1, G D7, B D2 |
 
-Jimena: tu protoboard usa SCK en D4 y el verde y el azul cruzados (G D7, B D2). Si usas este sketch, cambia esos tres pines arriba del archivo; o sigue con tu `N5_API.ino`, que ya cumple el contrato.
+El N5 usa los pines y la calibración de la placa de Jimena: factor 410, peso esperado 200 g y lectura estable si varía menos de 15 g. Si cambia la celda, se vuelve a calibrar `FACTOR_CALIBRACION`.
 
 ## Límites de alerta
 

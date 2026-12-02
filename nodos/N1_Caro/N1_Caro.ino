@@ -459,6 +459,7 @@ void procesarNodo() {
   aplicarLedRojo(nuevaAlerta == "temperatura_baja");
 
   if (nuevaAlerta != alertaActual) {
+    publicarEstado(nuevaAlerta == "normal" ? String("normal") : "alerta:" + nuevaAlerta);
     // cierra la alerta anterior y abre la nueva
     if (alertaActual != "normal") {
       Serial.println("Fin de la alerta: " + alertaActual);
@@ -473,7 +474,6 @@ void procesarNodo() {
     }
     alertaActual = nuevaAlerta;
     enviarTemperatura("alerta");
-    publicarEstado(alertaActual == "normal" ? String("normal") : "alerta:" + alertaActual);
   } else if (fabs(temperatura - ultimaTempEnviada) >= CAMBIO_MINIMO_TEMP) {
     enviarTemperatura("cambio");
   }

@@ -28,17 +28,17 @@ const unsigned long LATIDO_MS = MODO_DEMO ? 30000 : 300000;  // máximo sin mand
 const unsigned long INTERVALO_RECONEXION_MS = 5000;
 
 const int PIN_HX711_DT = D5;
-const int PIN_HX711_SCK = D6;
+const int PIN_HX711_SCK = D4;
 const int PIN_LED_R = D1;
-const int PIN_LED_G = D2;
-const int PIN_LED_B = D7;
+const int PIN_LED_G = D7;
+const int PIN_LED_B = D2;
 const bool LED_ANODO_COMUN = false;
 const bool MODO_CALIBRACION = false;
 
-float FACTOR_CALIBRACION = 420.0;
-float pesoEsperado_g = 500.0;
+float FACTOR_CALIBRACION = 410.0;
+float pesoEsperado_g = 200.0;
 float TOLERANCIA_G = 10.0;   // se cambia con el comando limite
-const float RANGO_ESTABLE_G = 5.0;
+const float RANGO_ESTABLE_G = 15.0;
 const int MUESTRAS = 10;
 const float CAMBIO_MINIMO_G = 20.0;
 
@@ -437,29 +437,29 @@ void procesarNodo() {
 
   float diferencia = peso - pesoEsperado_g;
   bool hayDiferencia = fabs(diferencia) > TOLERANCIA_G;
+  bool antes = habiaDiferencia;
+  habiaDiferencia = hayDiferencia;
+  aplicarLED();
 
-  if (hayDiferencia && !habiaDiferencia) {
+  if (hayDiferencia && !antes) {
     Serial.print("¡ALERTA! El peso no coincide | Medido (g): ");
     Serial.print(peso, 1);
     Serial.print(" | Esperado (g): ");
     Serial.print(pesoEsperado_g, 1);
     Serial.print(" | Diferencia (g): ");
     Serial.println(diferencia, 1);
+    publicarEstado("alerta:peso_incorrecto");
     enviarEvento("inicio", peso, "esperado " + String(pesoEsperado_g, 0) + " g, diferencia " + String(diferencia, 1) + " g");
     enviarPeso(peso, "alerta");
-    publicarEstado("alerta:peso_incorrecto");
-  } else if (!hayDiferencia && habiaDiferencia) {
+  } else if (!hayDiferencia && antes) {
     Serial.print("Peso correcto otra vez | Medido (g): ");
     Serial.println(peso, 1);
+    publicarEstado("normal");
     enviarEvento("fin", peso, "volvio a " + String(peso, 1) + " g");
     enviarPeso(peso, "alerta");
-    publicarEstado("normal");
   } else if (fabs(peso - ultimoPesoEnviado) >= CAMBIO_MINIMO_G) {
     enviarPeso(peso, "cambio");
   }
-
-  habiaDiferencia = hayDiferencia;
-  aplicarLED();
 }
 
 void setup() {
