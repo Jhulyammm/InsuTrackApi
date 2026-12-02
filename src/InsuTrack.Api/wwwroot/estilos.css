@@ -16,12 +16,43 @@
   --critico: #dc2626;
   --critico-texto: #dc2626;
   --gris: #a1a1aa;
+  --panel-3: #fafafa;
+  --borde-hover: #a1a1aa;
+  --barra: rgba(255, 255, 255, .92);
+  --primario-texto: #ffffff;
+  --primario-hover: #3f3f46;
   --cuerpo: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
   --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
 }
 
+[data-tema="oscuro"] {
+  --fondo: #0a0a0b;
+  --panel: #111113;
+  --panel-2: #18181b;
+  --panel-3: #0a0a0b;
+  --borde: #232327;
+  --borde-fuerte: #303036;
+  --borde-hover: #3d3d44;
+  --texto: #ededed;
+  --texto-2: #a1a1aa;
+  --texto-3: #71717a;
+  --acento: #3b9ef5;
+  --bien: #3fcf8e;
+  --bien-texto: #4ade80;
+  --aviso: #f5a524;
+  --aviso-texto: #fbbf24;
+  --critico: #f2495c;
+  --critico-texto: #ff7383;
+  --gris: #6b6b75;
+  --barra: rgba(10, 10, 11, .92);
+  --primario-texto: #0a0a0b;
+  --primario-hover: #ffffff;
+}
+
 * { box-sizing: border-box; }
-html { background: var(--fondo); color-scheme: light; scrollbar-color: var(--borde-fuerte) var(--fondo); }
+html { background: var(--fondo); color-scheme: light; }
+[data-tema="oscuro"] { color-scheme: dark; }
+html { scrollbar-color: var(--borde-fuerte) var(--fondo); }
 body { margin: 0; color: var(--texto); font: 13px/1.5 var(--cuerpo); -webkit-font-smoothing: antialiased; }
 ::selection { background: rgba(59, 158, 245, .3); }
 :focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
@@ -29,7 +60,7 @@ h1, h2 { margin: 0; }
 .num, table { font-variant-numeric: tabular-nums; }
 
 /* barra superior */
-.barra { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 0 24px; height: 52px; border-bottom: 1px solid var(--borde); background: rgba(255, 255, 255, .92); backdrop-filter: blur(8px); }
+.barra { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 0 24px; height: 52px; border-bottom: 1px solid var(--borde); background: var(--barra); backdrop-filter: blur(8px); }
 .marca { display: inline-flex; align-items: center; gap: 9px; font-weight: 600; font-size: 14px; letter-spacing: -.1px; }
 .marca svg { width: 20px; height: 20px; fill: var(--texto); stroke: var(--fondo); stroke-width: 2.2; stroke-linecap: round; }
 .separador { color: var(--borde-fuerte); font-size: 16px; }
@@ -116,7 +147,7 @@ h1, h2 { margin: 0; }
 .stat.critico .stat-valor { color: var(--critico-texto); }
 .stat.aviso .stat-valor { color: var(--aviso-texto); }
 .stat-traza { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 34px; }
-.stat-traza polygon { fill: rgba(47, 134, 232, .1); }
+.stat-traza polygon { fill: var(--acento); fill-opacity: .1; }
 .stat-traza polyline { fill: none; stroke: var(--acento); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .stat-traza.critico polygon { fill: rgba(242, 73, 92, .1); } .stat-traza.critico polyline { stroke: var(--critico); }
 
@@ -126,7 +157,7 @@ h1, h2 { margin: 0; }
 .grafica .vacio { height: 260px; display: grid; place-items: center; color: var(--texto-3); font-size: 12.5px; border-radius: 6px;
   background-image: linear-gradient(var(--borde) 1px, transparent 1px), linear-gradient(90deg, var(--borde) 1px, transparent 1px); background-size: 100% 52px, 12.5% 100%; background-position: 0 -1px, -1px 0; opacity: .9; }
 .tooltip { position: absolute; pointer-events: none; transform: translate(-50%, -125%); display: none; white-space: nowrap;
-  background: var(--texto); border: 1px solid var(--texto); color: #ffffff; font-size: 12px; padding: 4px 8px; border-radius: 6px; }
+  background: var(--texto); border: 1px solid var(--texto); color: var(--fondo); font-size: 12px; padding: 4px 8px; border-radius: 6px; }
 
 /* riesgos */
 .riesgos { overflow: hidden; }
@@ -187,11 +218,11 @@ h1, h2 { margin: 0; }
 .variables { display: flex; gap: 6px; }
 button { font: 500 12.5px var(--cuerpo); color: var(--texto); background: var(--panel); border: 1px solid var(--borde-fuerte); border-radius: 6px; height: 28px; padding: 0 11px; cursor: pointer;
   transition: background-color .12s ease-out, border-color .12s ease-out; }
-button:hover { background: var(--panel-2); border-color: #a1a1aa; }
+button:hover { background: var(--panel-2); border-color: var(--borde-hover); }
 button:active { transform: translateY(1px); }
 button:disabled { opacity: .45; cursor: not-allowed; }
-button.primario { background: var(--texto); color: #ffffff; border-color: var(--texto); }
-button.primario:hover { background: #3f3f46; }
+button.primario { background: var(--texto); color: var(--primario-texto); border-color: var(--texto); }
+button.primario:hover { background: var(--primario-hover); border-color: var(--primario-hover); }
 button.activo, button[aria-pressed="true"] { background: rgba(59, 158, 245, .14); border-color: rgba(59, 158, 245, .6); color: var(--texto); }
 .mensaje { min-height: 18px; margin: 8px 0 4px; font-size: 12px; color: var(--texto-2); }
 .mensaje.error { color: var(--critico-texto); } .mensaje.ok { color: var(--bien-texto); }
@@ -251,7 +282,7 @@ body[data-vista="comandos"] #panel-comandos { grid-column: span 6; }
 
 /* fichas de nodos */
 .fichas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
-.ficha { border: 1px solid var(--borde); border-radius: 8px; background: #fafafa; display: flex; flex-direction: column; min-width: 0; }
+.ficha { border: 1px solid var(--borde); border-radius: 8px; background: var(--panel-3); display: flex; flex-direction: column; min-width: 0; }
 .ficha.elegida { border-color: rgba(59, 158, 245, .6); }
 .ficha header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 14px; border-bottom: 1px solid var(--borde); }
 .ficha header b { font-size: 14px; }
@@ -276,3 +307,7 @@ body[data-vista="comandos"] #panel-comandos { grid-column: span 6; }
   .fichas { grid-template-columns: minmax(0, 1fr); }
   body[data-vista] [data-vistas] { grid-column: span 12 !important; }
 }
+
+/* botón de tema */
+.tema { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; font-size: 12px; }
+.tema svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

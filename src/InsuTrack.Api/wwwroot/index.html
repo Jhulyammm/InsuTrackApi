@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
+  <script>document.documentElement.dataset.tema = localStorage.getItem("temaTablero") === "oscuro" ? "oscuro" : "claro";</script>
   <title>InsuTrack · Cadena de frío</title>
   <link rel="stylesheet" href="estilos.css">
 </head>
@@ -20,6 +21,7 @@
       <span id="chip-mqtt" class="chip">MQTT…</span>
       <span id="chip-base" class="chip">Base…</span>
       <span id="chip-hora" class="chip">Conectando con la API…</span>
+      <button type="button" class="tema" id="boton-tema"></button>
     </div>
   </header>
 
