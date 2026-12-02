@@ -74,6 +74,11 @@ String modoActuador = "auto";
 bool pedirLecturaAhora = false;
 unsigned long identificarHasta = 0;
 
+// Alarma que manda la API cuando otro nodo avisa: "tapa" (abierta), "temp" (temperatura fuera de rango) u "off"
+const unsigned long DURACION_ALARMA_MS = 20000;   // si no llega "off", se calla sola a los 20 s
+String alarmaRemota = "off";
+unsigned long alarmaHasta = 0;
+
 WiFiClient espClient;
 PubSubClient client(espClient);
 
@@ -454,6 +459,20 @@ void procesarComando(String mensaje) {
     Serial.print("[COMANDO] nueva URL de la API: ");
     Serial.println(apiUrl);
     responderComando(contadorTexto, "ok");
+  } else if (accion == "alarma") {
+    if (valor == "tapa" || valor == "temp") {
+      alarmaRemota = valor;
+      alarmaHasta = millis() + DURACION_ALARMA_MS;
+      Serial.print("[COMANDO] alarma: ");
+      Serial.println(valor);
+      responderComando(contadorTexto, "ok");
+    } else if (valor == "off") {
+      alarmaRemota = "off";
+      Serial.println("[COMANDO] alarma apagada");
+      responderComando(contadorTexto, "ok");
+    } else {
+      responderComando(contadorTexto, "valor_invalido");
+    }
   } else if (accion == "identificar") {
     identificarHasta = millis() + 3000;
     responderComando(contadorTexto, "ok");
@@ -471,7 +490,7 @@ void procesarComando(String mensaje) {
     String resultado = "ok rssi=" + String(WiFi.RSSI()) + " heap=" + String(ESP.getFreeHeap())
                        + " uptime=" + String(millis() / 1000) + " ip=" + WiFi.localIP().toString()
                        + " cola=" + String(colaPendientes) + " descartadas=" + String(descartadas)
-                       + " contador=" + String(ultimoContador);
+                       + " contador=" + String(ultimoContador) + " alarma=" + alarmaRemota;
     responderComando(contadorTexto, resultado.c_str());
   } else {
     Serial.println("[COMANDO] rechazado: accion desconocida");
@@ -528,31 +547,43 @@ void mantenerMQTT() {
   }
 }
 
-// golpe: continuo; inclinación: 500 ms sí / 500 ms no; on: continuo; off: callado.
-// Si hay golpe e inclinación a la vez, suena el golpe. identificar gana a todo: 150 ms sí / 150 ms no.
+// Sonidos, de mayor a menor prioridad (en modo auto):
+//   golpe: continuo
+//   temperatura fuera de rango (alarma "temp"): pitido largo, 800 ms sí / 200 ms no
+//   tapa abierta (alarma "tapa"): dos pitidos cortos y pausa, 150 ms sí / 150 ms no / 150 ms sí / 1000 ms no
+//   inclinación: 500 ms sí / 500 ms no
+// on: continuo; off: callado. identificar gana a todo: 150 ms sí / 150 ms no.
 void aplicarBuzzer(unsigned long ahora) {
-  int frecuencia = 0;          // 0 = callado
-  unsigned long periodo = 0;   // 0 = continuo; si no, ms prendido y ms apagado
+  int frecuencia = 0;     // tono, solo para un buzzer pasivo
+  bool sonar = false;
+
+  // la alarma de otro nodo se vence sola si no llega "off"
+  if (alarmaRemota != "off" && (long)(ahora - alarmaHasta) >= 0) {
+    alarmaRemota = "off";
+  }
 
   if (modoActuador == "on") {
     frecuencia = 2000;
+    sonar = true;
   } else if (modoActuador == "auto") {
     if (golpeActivo) {
       frecuencia = 2500;
-      periodo = 0;
+      sonar = true;
+    } else if (alarmaRemota == "temp") {
+      frecuencia = 3000;
+      sonar = (ahora % 1000) < 800;
+    } else if (alarmaRemota == "tapa") {
+      unsigned long t = ahora % 1450;
+      frecuencia = 1500;
+      sonar = (t < 150) || (t >= 300 && t < 450);
     } else if (inclinacionActiva) {
       frecuencia = 1000;
-      periodo = 500;
+      sonar = ((ahora / 500) % 2 == 0);
     }
   }
   if (ahora < identificarHasta) {
     frecuencia = 2000;
-    periodo = 150;
-  }
-
-  bool sonar = (frecuencia > 0);
-  if (sonar && periodo > 0) {
-    sonar = ((ahora / periodo) % 2 == 0);
+    sonar = ((ahora / 150) % 2 == 0);
   }
 
   if (sonar && (!buzzerSonando || frecuencia != frecuenciaActual)) {

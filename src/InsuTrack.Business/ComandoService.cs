@@ -28,7 +28,7 @@ public class ComandoService
         string accion = (entrada.Accion ?? "").Trim().ToLowerInvariant();
         if (!ReglasNodos.Acciones.Contains(accion))
         {
-            throw new ArgumentException("Acción no permitida. Usa leer_ahora, actuador, identificar, limite, diagnostico o api_url.");
+            throw new ArgumentException("Acción no permitida. Usa leer_ahora, actuador, identificar, limite, diagnostico, alarma o api_url.");
         }
 
         string valor = ValidarValor(accion, entrada.Valor);
@@ -132,6 +132,16 @@ public class ComandoService
             if (valor != "on" && valor != "off" && valor != "auto")
             {
                 throw new ArgumentException("Para 'actuador' el valor es on, off o auto.");
+            }
+            return valor;
+        }
+
+        if (accion == "alarma")
+        {
+            valor = valor.ToLowerInvariant();
+            if (!ReglasNodos.Alarmas.Contains(valor))
+            {
+                throw new ArgumentException("Para 'alarma' el valor es tapa, temp u off.");
             }
             return valor;
         }

@@ -114,6 +114,12 @@ public class MqttServicio : BackgroundService
                 // Fuera del manejador: publicar con QoS 1 aquí adentro puede trabar la recepción.
                 _ = Task.Run(() => CoordinarAsync(partes[^2], texto.Substring("alerta:".Length)));
             }
+
+            // Alarma en el buzzer del N3: solo con estados firmados y en vivo (no retenidos ni rechazados).
+            if (!e.ApplicationMessage.Retain && partes.Length >= 2 && partes[^1] == "estado" && !resultado.StartsWith("RECHAZADO"))
+            {
+                _ = Task.Run(() => AvisarAlarmaAsync(partes[^2], texto));
+            }
         }
         catch (Exception ex)
         {
@@ -145,6 +151,34 @@ public class MqttServicio : BackgroundService
             {
                 _logger.LogWarning("[COORDINACION] No pude pedir lectura al {Destino}: {Mensaje}", destino, ex.Message);
             }
+        }
+    }
+
+    /// <summary>
+    /// Le manda al N3 la alarma que le toca (tapa, temp u off) cuando cambia el estado de otro nodo.
+    /// </summary>
+    private async Task AvisarAlarmaAsync(string nodoOrigen, string estado)
+    {
+        string? valor = _coordinacion.CambioDeAlarma(nodoOrigen, estado);
+        if (valor == null)
+        {
+            return;
+        }
+
+        try
+        {
+            var comandos = await _comandos.PrepararAsync(new ComandoEntrada { Nodo = "N3", Accion = "alarma", Valor = valor });
+            foreach (var comando in comandos)
+            {
+                await PublicarAsync(comando.Topico!, comando.Mensaje!, comando.Retener, $"por {nodoOrigen} {estado}");
+                await _comandos.MarcarAsync(comando.CmdId, "enviado");
+            }
+            _logger.LogInformation("[ALARMA] {Origen} {Estado} -> alarma {Valor} al N3", nodoOrigen, estado, valor);
+        }
+        catch (Exception ex)
+        {
+            _coordinacion.AlarmaNoSalio();
+            _logger.LogWarning("[ALARMA] No pude avisarle al N3: {Mensaje}", ex.Message);
         }
     }
 

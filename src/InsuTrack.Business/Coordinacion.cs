@@ -14,6 +14,62 @@ public class Coordinacion
         ["inclinacion"] = new[] { "N5" }
     };
 
+    // Alertas que hacen sonar el buzzer del N3, y con qué patrón: "tapa" (abierta) o "temp" (temperatura fuera de rango).
+    public static readonly Dictionary<string, string> Alarmas = new()
+    {
+        ["tapa_abierta"] = "tapa",
+        ["luz"] = "tapa",
+        ["temperatura_alta"] = "temp",
+        ["temperatura_baja"] = "temp"
+    };
+
+    private readonly Dictionary<string, string> _alarmasActivas = new();   // nodo que alertó -> patrón
+    private string _alarmaEnviada = "off";                                 // lo último que se le mandó al N3
+
+    /// <summary>
+    /// Anota el estado nuevo de un nodo y regresa lo que hay que mandarle al N3 (tapa, temp u off),
+    /// o null si el N3 ya sabe lo que tiene que hacer. Si hay temperatura y tapa a la vez, gana temperatura.
+    /// </summary>
+    public string? CambioDeAlarma(string nodoOrigen, string estado)
+    {
+        if (estado == "online")
+        {
+            return null;   // se acaba de conectar: el estado real llega en el mensaje siguiente
+        }
+
+        lock (_candado)
+        {
+            if (estado.StartsWith("alerta:") && Alarmas.TryGetValue(estado.Substring("alerta:".Length), out string? patron))
+            {
+                _alarmasActivas[nodoOrigen] = patron;
+            }
+            else
+            {
+                _alarmasActivas.Remove(nodoOrigen);   // normal, offline o una alerta que no suena
+            }
+
+            string deseada = _alarmasActivas.ContainsValue("temp") ? "temp"
+                           : _alarmasActivas.ContainsValue("tapa") ? "tapa" : "off";
+            if (deseada == _alarmaEnviada)
+            {
+                return null;
+            }
+            _alarmaEnviada = deseada;
+            return deseada;
+        }
+    }
+
+    /// <summary>
+    /// Si el comando no salió, se olvida lo que se creía enviado para que el siguiente cambio sí se mande.
+    /// </summary>
+    public void AlarmaNoSalio()
+    {
+        lock (_candado)
+        {
+            _alarmaEnviada = "?";
+        }
+    }
+
     private static readonly TimeSpan Espera = TimeSpan.FromSeconds(20);
     private readonly Dictionary<string, DateTime> _ultimaVez = new();
     private readonly object _candado = new();

@@ -29,7 +29,11 @@ public static class ReglasNodos
     public static readonly string[] Motivos = { "alerta", "cambio", "latido", "comando" };
 
     // Comandos que la API sabe mandar.
-    public static readonly string[] Acciones = { "leer_ahora", "actuador", "api_url", "identificar", "limite", "diagnostico" };
+    public static readonly string[] Acciones = { "leer_ahora", "actuador", "api_url", "identificar", "limite", "diagnostico", "alarma" };
+
+    // Valores del comando alarma: solo lo entiende el N3, que hace sonar su buzzer con un patrón distinto
+    // para "tapa" (abierta) y para "temp" (temperatura fuera de rango). "off" la apaga.
+    public static readonly string[] Alarmas = { "tapa", "temp", "off" };
 
     public static bool VariableValida(string nodo, string variable)
     {
