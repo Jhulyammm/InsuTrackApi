@@ -6,8 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace InsuTrack.Api.Controllers;
 
 /// <summary>
-/// POST: el tablero pide mandar un comando a un nodo (necesita la clave del tablero en X-Clave).
-/// GET:  los comandos más recientes y si el nodo contestó.
+/// Controlador para mandar comandos a los nodos y consultar su estado.
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
@@ -28,12 +27,12 @@ public class ComandosController : ControllerBase
     }
 
     /// <summary>
-    /// POST: api/comandos   cuerpo: {"nodo":"N3","accion":"actuador","valor":"off"}
+    /// POST: api/comandos
+    /// Manda un comando firmado a uno o a todos los nodos. Encabezados: X-Clave.
     /// </summary>
     [HttpPost]
     public async Task<ActionResult<ApiResponse<List<Comando>>>> Enviar([FromBody] ComandoEntrada entrada)
     {
-        // Sin la clave del tablero, nadie puede mandar comandos (la API puede quedar expuesta por el túnel).
         string? clave = _configuration["ClaveTablero"];
         if (string.IsNullOrEmpty(clave) || Request.Headers["X-Clave"] != clave)
         {
@@ -68,6 +67,7 @@ public class ComandosController : ControllerBase
 
     /// <summary>
     /// GET: api/comandos?limite=10
+    /// Obtiene los comandos más recientes con su estado.
     /// </summary>
     [HttpGet]
     public async Task<ActionResult<ApiResponse<List<Comando>>>> Listar(int limite = 10)

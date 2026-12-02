@@ -3,8 +3,7 @@ using Microsoft.Extensions.Configuration;
 namespace InsuTrack.Business;
 
 /// <summary>
-/// Las llaves secretas de cada nodo. Se leen de la sección "LlavesNodos" de secretos.json,
-/// que NO se sube al repositorio ni va en el reporte.
+/// Llaves secretas de cada nodo, leídas de la sección LlavesNodos de la configuración.
 /// </summary>
 public class LlavesNodos
 {
@@ -34,7 +33,7 @@ public class LlavesNodos
     }
 
     /// <summary>
-    /// Los nodos que tienen llave: N1, N2, ...
+    /// Lista de los nodos que tienen llave.
     /// </summary>
     public List<string> Nodos()
     {

@@ -1,7 +1,7 @@
 namespace InsuTrack.Business;
 
 /// <summary>
-/// Qué puede mandar cada nodo (sale del CONTRATO.md). Si un mensaje trae otra cosa, se rechaza.
+/// Variables, alertas, motivos y comandos válidos para cada nodo.
 /// </summary>
 public static class ReglasNodos
 {
@@ -25,11 +25,11 @@ public static class ReglasNodos
         ["N5"] = new[] { "peso_incorrecto" }
     };
 
-    // Por qué una lectura es representativa y se guarda.
+    // Motivos válidos para guardar una lectura.
     public static readonly string[] Motivos = { "alerta", "cambio", "latido", "comando" };
 
     // Comandos que la API sabe mandar.
-    public static readonly string[] Acciones = { "leer_ahora", "actuador", "api_url" };
+    public static readonly string[] Acciones = { "leer_ahora", "actuador", "api_url", "identificar", "limite", "diagnostico" };
 
     public static bool VariableValida(string nodo, string variable)
     {

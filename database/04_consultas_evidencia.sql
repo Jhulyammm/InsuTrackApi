@@ -1,12 +1,12 @@
 -- 04_consultas_evidencia.sql
--- Consultas para las capturas del reporte y para enseñar la base en la demo. Se corren una por una.
+-- Consultas de evidencia para el reporte.
 USE iot_reto;
 
--- Q1. Las últimas 20 lecturas guardadas (todas llegaron por HTTP desde un nodo).
+-- Q1. Últimas 20 mediciones guardadas.
 SELECT id, nodo, variable, valor, unidad, motivo, seq, recibido_at
 FROM mediciones ORDER BY id DESC LIMIT 20;
 
--- Q2. Por qué se guardó cada lectura: alerta, cambio, latido o comando.
+-- Q2. Mediciones guardadas por nodo y motivo.
 SELECT nodo, motivo, COUNT(*) AS lecturas
 FROM mediciones WHERE motivo IS NOT NULL
 GROUP BY nodo, motivo ORDER BY nodo, motivo;
@@ -27,10 +27,10 @@ SELECT cmd_id, nodo_id, tipo, JSON_UNQUOTE(JSON_EXTRACT(payload, '$.valor')) AS 
        estado, creado_at, respondido_at
 FROM comandos ORDER BY creado_at DESC LIMIT 20;
 
--- Q6. Último contacto guardado de cada nodo (C1 del Avance 2, versión simple).
+-- Q6. Última medición guardada de cada nodo.
 SELECT n.nodo_id, n.nombre, MAX(m.recibido_at) AS ultima_lectura_guardada
 FROM nodos n LEFT JOIN mediciones m ON m.nodo = n.nodo_id
 GROUP BY n.nodo_id, n.nombre ORDER BY n.nodo_id;
 
--- Q7. Los 5 indicadores del tablero (mismo cálculo que usa la API).
+-- Q7. Los 5 indicadores del tablero.
 CALL sp_indicadores();

@@ -5,7 +5,7 @@ using MySqlConnector;
 namespace InsuTrack.Data;
 
 /// <summary>
-/// Acceso a la tabla mediciones con ADO.NET y procedimientos almacenados (como la plantilla).
+/// Acceso a la tabla mediciones con ADO.NET y procedimientos almacenados.
 /// </summary>
 public class MedicionRepository
 {

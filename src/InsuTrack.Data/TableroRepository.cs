@@ -17,7 +17,7 @@ public class TableroRepository
     }
 
     /// <summary>
-    /// Un renglón por nodo (sp_estado_nodos). La parte "en vivo" la llena después el servicio.
+    /// Un renglón por nodo con sus datos guardados (sp_estado_nodos).
     /// </summary>
     public async Task<List<NodoTablero>> EstadoNodosAsync()
     {
@@ -111,7 +111,7 @@ public class TableroRepository
     }
 
     /// <summary>
-    /// Para GET /api/estado: comprueba que la base conteste.
+    /// Revisa que la base de datos responda.
     /// </summary>
     public async Task<bool> BaseResponde()
     {

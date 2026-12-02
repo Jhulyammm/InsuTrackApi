@@ -5,8 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace InsuTrack.Api.Controllers;
 
 /// <summary>
-/// POST: el NodeMCU avisa que empezó o terminó una alerta (firmado).
-/// GET:  historial de alertas.
+/// Controlador para registrar y consultar las alertas de los nodos.
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
@@ -22,7 +21,8 @@ public class EventosController : ControllerBase
     }
 
     /// <summary>
-    /// POST: api/eventos  (mismos encabezados que mediciones)
+    /// POST: api/eventos
+    /// Registra el inicio o el fin de una alerta. Encabezados: X-Nodo, X-Firma.
     /// </summary>
     [HttpPost]
     public async Task<ActionResult<ApiResponse<object>>> Recibir()
@@ -57,6 +57,7 @@ public class EventosController : ControllerBase
 
     /// <summary>
     /// GET: api/eventos?limite=20
+    /// Obtiene el historial de alertas.
     /// </summary>
     [HttpGet]
     public async Task<ActionResult<ApiResponse<List<Evento>>>> Listar(int limite = 20)

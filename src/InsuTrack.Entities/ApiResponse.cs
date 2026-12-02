@@ -1,8 +1,7 @@
 namespace InsuTrack.Entities;
 
 /// <summary>
-/// Respuesta estándar de la API (igual que en la plantilla del profe):
-/// si salió bien, un mensaje y los datos.
+/// Estructura estándar de las respuestas de la API: éxito, mensaje y datos.
 /// </summary>
 public class ApiResponse<T>
 {

@@ -5,8 +5,7 @@ using InsuTrack.Entities;
 namespace InsuTrack.Business;
 
 /// <summary>
-/// Reglas para guardar una lectura que mandó un nodo por HTTP.
-/// Orden: 1) la firma tiene que cuadrar, 2) los datos tienen que tener sentido, 3) se guarda.
+/// Reglas de negocio para las mediciones que manda un nodo por HTTP.
 /// </summary>
 public class MedicionService
 {
@@ -20,8 +19,7 @@ public class MedicionService
     }
 
     /// <summary>
-    /// Recibe el cuerpo tal cual llegó (la firma se calcula sobre ese texto exacto).
-    /// Lanza UnauthorizedAccessException si la firma no cuadra y ArgumentException si un dato está mal.
+    /// Valida la firma y los datos de una medición y la guarda en la base.
     /// </summary>
     public async Task<long> GuardarDesdeNodoAsync(string? nodoEncabezado, string? firma, string cuerpo)
     {

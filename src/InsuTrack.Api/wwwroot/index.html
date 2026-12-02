@@ -4,13 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>InsuTrack · Recepción de la cadena de frío</title>
+  <title>InsuTrack · Cadena de frío</title>
   <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
   <header class="barra">
-    <span class="marca">Insu<b>Track</b></span>
-    <span class="contexto" id="contexto">Cadena de frío de insulina</span>
+    <span class="marca"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="4"/><path d="M6 10h8M10 6v8"/></svg>InsuTrack</span>
+    <span class="separador">/</span>
+    <span class="rango-sello">Rango 2–8 °C</span>
+    <span class="separador">/</span>
+    <span class="vista-nombre" id="vista-nombre">Resumen</span>
+    <span class="separador">/</span>
+    <span class="contexto" id="contexto">Insulina 2–8 °C</span>
     <div class="conexiones" aria-live="polite">
       <span id="chip-mqtt" class="chip">MQTT…</span>
       <span id="chip-base" class="chip">Base…</span>
@@ -18,72 +23,228 @@
     </div>
   </header>
 
-  <main class="rejilla">
-    <section class="izq">
-      <!-- 1. El veredicto de la carga -->
-      <div class="panel veredicto" id="veredicto" aria-live="polite">
-        <div class="veredicto-texto">
-          <h1 id="veredicto-titulo"><span class="figura"></span><span>Revisando la carga…</span></h1>
-          <p id="veredicto-detalle">Esperando el primer dato de la API.</p>
-        </div>
-        <!-- La pantalla de la caja, como en la portada de la presentación -->
-        <div class="pantalla-bloque">
-          <div class="pantalla" id="pantalla">
-            <div class="pantalla-arriba">
-              <span class="pantalla-nombre">N1 · centro</span>
-              <svg class="wifi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5a13 13 0 0 1 18 0"/><path d="M6.5 13a8 8 0 0 1 11 0"/><path d="M10 16.5a3 3 0 0 1 4 0"/><circle cx="12" cy="19.5" r=".9"/></svg>
-            </div>
-            <span class="pantalla-temp num" id="pantalla-temp">—</span>
-          </div>
-          <p class="pantalla-pie" id="pantalla-rango"></p>
-        </div>
+  <div class="app">
+    <nav class="lateral" aria-label="Secciones del tablero">
+      <p class="lateral-titulo">Tablero</p>
+      <a href="#/resumen" data-vista="resumen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Resumen</a>
+      <a href="#/nodos" data-vista="nodos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Nodos</a>
+      <a href="#/mqtt" data-vista="mqtt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Mensajes MQTT</a>
+      <a href="#/base" data-vista="base"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg>Base de datos</a>
+      <a href="#/comandos" data-vista="comandos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 7 5 5-5 5"/><path d="M12 17h7"/></svg>Comandos</a>
+      <a href="#/arquitectura" data-vista="arquitectura"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 12h5l5-6M12 12l5 6"/></svg>Arquitectura</a>
+      <a href="#/configuracion" data-vista="configuracion"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Configuración</a>
+      <p class="lateral-titulo">Nodos</p>
+      <div class="lateral-nodos" id="lateral-nodos"></div>
+      <p class="lateral-pie">NodeMCU → HiveMQ → API .NET → MySQL</p>
+    </nav>
+
+  <main class="tablero">
+    <section class="panel estado veredicto" id="veredicto" data-vistas="resumen" aria-live="polite">
+      <div class="veredicto-texto">
+        <h1 id="veredicto-titulo"><span class="figura"></span><span>Revisando la carga…</span></h1>
+        <p id="veredicto-detalle">Esperando el primer dato de la API.</p>
       </div>
-
-      <!-- 2. Los 5 riesgos de la lámina "El reto" -->
-      <div class="panel riesgos" id="riesgos" role="list" aria-label="Hoja de recepción: los cinco riesgos de la carga"></div>
-
-      <!-- 3. Detalle del riesgo elegido -->
-      <section class="panel detalle" aria-labelledby="detalle-titulo">
-        <div class="detalle-cabeza">
-          <h2 id="detalle-titulo">Detalle</h2>
-          <div class="variables" id="variables" role="group" aria-label="Variable"></div>
+      <div class="pantalla-bloque">
+        <div class="pantalla" id="pantalla">
+          <span class="pantalla-nombre">Temperatura en la caja · N1</span>
+          <span class="pantalla-temp num" id="pantalla-temp">—</span>
         </div>
-        <div class="grafica" id="grafica"></div>
-        <table class="tabla" id="tabla-detalle"></table>
-      </section>
+        <div class="escala" id="escala"></div>
+        <p class="pantalla-pie" id="pantalla-rango"></p>
+      </div>
     </section>
 
-    <aside class="der">
-      <section class="panel">
-        <h2>Nodos</h2>
-        <table class="tabla" id="tabla-nodos"></table>
-      </section>
+    <ol class="indicadores" id="indicadores" data-vistas="resumen" aria-label="Indicadores de las últimas 24 h"></ol>
 
-      <section class="panel">
-        <h2>Flujo de datos</h2>
-        <div class="cadena" id="flujo"></div>
-        <p class="nota">Por MQTT pasa todo en vivo y no se guarda. A la base solo llega lo representativo, por HTTPS y firmado: alerta, cambio grande, latido o lectura pedida.</p>
-      </section>
+    <section class="panel ancho-8 detalle" id="panel-grafica" data-vistas="resumen nodos" aria-labelledby="detalle-titulo">
+      <div class="panel-cabeza">
+        <h2 id="detalle-titulo">Detalle</h2>
+        <div class="variables" id="variables" role="group" aria-label="Variable"></div>
+        <div class="variables rango" id="rango" role="group" aria-label="Cuántas lecturas"><button type="button" data-rango="60" aria-pressed="true">Recientes</button><button type="button" data-rango="500" aria-pressed="false">Histórico</button></div>
+      </div>
+      <div class="grafica" id="grafica"></div>
+    </section>
 
-      <section class="panel">
+    <section class="panel ancho-4" id="panel-nodos" data-vistas="resumen nodos">
+      <div class="panel-cabeza"><h2>Nodos</h2></div>
+      <table class="tabla" id="tabla-nodos"></table>
+      <p class="nota"><b>En vivo:</b> MQTT cada 5 s, no se guarda. <b>Guardado:</b> HTTPS por alerta, cambio grande, comando o cada 30 s. <b>Energía:</b> USB en la demo; sin lectura de batería.</p>
+    </section>
+
+    <section class="panel ancho-8 sin-relleno" id="panel-riesgos" data-vistas="resumen">
+      <div class="panel-cabeza"><h2>Riesgos</h2><span class="h2-sub">toca uno para ver su detalle</span></div>
+      <div class="riesgos" id="riesgos" role="list" aria-label="Los cinco riesgos de la carga"></div>
+    </section>
+
+    <section class="panel ancho-4" id="panel-alertas" data-vistas="resumen base">
+      <div class="panel-cabeza"><h2>Alertas</h2><span class="h2-sub">últimas 24 h</span></div>
+      <table class="tabla" id="tabla-alertas"></table>
+    </section>
+
+    <section class="panel ancho-6" id="panel-lecturas" data-vistas="resumen base">
+      <div class="panel-cabeza"><h2>Lecturas guardadas</h2><span class="h2-sub">MySQL · id y seq para cruzar con la placa</span></div>
+      <table class="tabla" id="tabla-detalle"></table>
+    </section>
+
+    <section class="panel ancho-6 bitacora" id="panel-mqtt" data-vistas="resumen mqtt" aria-labelledby="bitacora-titulo">
+      <div class="panel-cabeza">
+        <h2 id="bitacora-titulo">Mensajes MQTT</h2>
+        <div class="variables">
+          <button type="button" id="boton-todos" aria-pressed="false">Todos los nodos</button>
+          <button type="button" id="boton-pausa" aria-pressed="false">Pausar</button>
+        </div>
+      </div>
+      <table class="tabla tabla-mqtt" id="tabla-mqtt"></table>
+      <p class="nota">Lo que la API recibió de HiveMQ (nodo → API) y los comandos que publicó (API → nodo). No se guarda en la base.</p>
+    </section>
+
+    <section class="panel ancho-6" id="panel-comandos" data-vistas="resumen comandos">
+      <div class="panel-cabeza">
         <h2 id="comandos-titulo">Comandos firmados</h2>
-        <div class="botones" id="botones">
+        <div class="selector-nodo" id="selector-nodo" role="group" aria-label="Nodo al que se manda"></div>
+      </div>
+      <div class="grupos" id="botones">
+        <div class="grupo">
+          <span class="grupo-nombre">Lectura</span>
           <button type="button" class="primario" data-accion="leer_ahora" data-valor="-">Leer ahora</button>
+          <button type="button" data-accion="diagnostico" data-valor="-">Diagnóstico</button>
+        </div>
+        <div class="grupo">
+          <span class="grupo-nombre">Actuador</span>
           <button type="button" data-accion="actuador" data-valor="on">Encender</button>
           <button type="button" data-accion="actuador" data-valor="off">Apagar</button>
           <button type="button" data-accion="actuador" data-valor="auto">Automático</button>
+          <button type="button" data-accion="identificar" data-valor="-">Identificar</button>
         </div>
-        <p class="mensaje" id="mensaje-comando" role="status"></p>
-        <table class="tabla" id="tabla-comandos"></table>
-      </section>
+        <div class="grupo">
+          <span class="grupo-nombre">Límite de alerta</span>
+          <input type="number" step="any" id="limite-valor" aria-label="Nuevo límite">
+          <span class="limite-unidad" id="limite-unidad"></span>
+          <button type="button" id="boton-limite">Cambiar</button>
+        </div>
+      </div>
+      <p class="mensaje" id="mensaje-comando" role="status"></p>
+      <p class="publicado" id="publicado"></p>
+      <table class="tabla" id="tabla-comandos"></table>
+    </section>
 
-      <section class="panel">
-        <h2>Alertas</h2>
-        <table class="tabla" id="tabla-alertas"></table>
-      </section>
+    <section class="panel ancho-6" id="panel-flujo" data-vistas="arquitectura">
+      <div class="panel-cabeza"><h2>Flujo de datos</h2></div>
+      <div class="cadena" id="flujo"></div>
+      <p class="nota">Por MQTT pasa todo en vivo y no se guarda. A la base solo llega lo representativo, por HTTPS y firmado.</p>
+    </section>
 
-      <details class="panel config">
-        <summary>Clave del tablero y túnel</summary>
+    <section class="panel ancho-12" id="panel-fichas" data-vistas="nodos">
+      <div class="panel-cabeza"><h2>Los cinco nodos</h2><span class="h2-sub">qué mide cada uno, cómo está y qué mandó al último</span></div>
+      <div class="fichas" id="fichas"></div>
+    </section>
+
+    <section class="panel ancho-12" id="panel-topicos" data-vistas="mqtt">
+      <div class="panel-cabeza"><h2>Tópicos</h2><span class="h2-sub">broker.hivemq.com:1883 · prefijo insutrack/equipo</span></div>
+      <table class="tabla">
+        <tr><th>Tópico</th><th>Publica</th><th>Contenido</th><th>Retenido</th></tr>
+        <tr><td class="mono">Nx/telemetria</td><td>Nodo</td><td>JSON de la lectura en vivo, un salto de línea y la firma. Cada 5 s</td><td>No</td></tr>
+        <tr><td class="mono">Nx/estado</td><td>Nodo</td><td><span class="mono">online</span>, <span class="mono">normal</span> o <span class="mono">alerta:tipo</span> con su firma. Si el nodo se cae, el broker publica <span class="mono">offline</span> (último deseo)</td><td>Sí</td></tr>
+        <tr><td class="mono">Nx/comando</td><td>API</td><td><span class="mono">accion|valor|contador|firma</span></td><td>Solo api_url</td></tr>
+        <tr><td class="mono">Nx/respuesta</td><td>Nodo</td><td><span class="mono">contador|resultado</span> con su firma</td><td>No</td></tr>
+      </table>
+      <p class="nota">Cada mensaje lleva una firma HMAC-SHA256 con la llave de su nodo. Quien no tiene la llave puede leer, pero no inventar un mensaje que la API o el nodo acepten. PubSubClient publica con QoS 0.</p>
+    </section>
+
+    <section class="panel ancho-12" id="panel-ultimas" data-vistas="base">
+      <div class="panel-cabeza"><h2>Últimas lecturas guardadas</h2><span class="h2-sub">todos los nodos · GET /api/mediciones</span>
+        <div class="variables" id="filtro-base" role="group" aria-label="Filtrar por nodo"></div></div>
+      <table class="tabla" id="tabla-ultimas"></table>
+    </section>
+
+    <section class="panel ancho-6" id="panel-tablas" data-vistas="base">
+      <div class="panel-cabeza"><h2>Tablas</h2><span class="h2-sub">MySQL iot_reto</span></div>
+      <table class="tabla">
+        <tr><th>Tabla</th><th>Qué guarda</th></tr>
+        <tr><td class="mono">nodos</td><td>Los 5 nodos: nombre, ubicación, MAC de la placa, sensor, actuador y responsable</td></tr>
+        <tr><td class="mono">mediciones</td><td>Lecturas representativas que mandó cada nodo por HTTPS, con su motivo, seq y uptime</td></tr>
+        <tr><td class="mono">eventos</td><td>Cada alerta con su inicio, su fin y su valor pico</td></tr>
+        <tr><td class="mono">comandos</td><td>Comandos firmados que mandó el tablero y si el nodo los confirmó</td></tr>
+      </table>
+    </section>
+
+    <section class="panel ancho-6" id="panel-procedimientos" data-vistas="base">
+      <div class="panel-cabeza"><h2>Procedimientos almacenados</h2><span class="h2-sub">la API solo usa estos</span></div>
+      <table class="tabla">
+        <tr><th>Procedimiento</th><th>Para qué</th></tr>
+        <tr><td class="mono">sp_insertar_medicion</td><td>Guarda una lectura; no duplica si el nodo reintenta con el mismo seq y uptime</td></tr>
+        <tr><td class="mono">sp_abrir_evento · sp_cerrar_evento</td><td>Abre y cierra una alerta</td></tr>
+        <tr><td class="mono">sp_listar_mediciones</td><td>Historial con filtros por nodo y variable</td></tr>
+        <tr><td class="mono">sp_indicadores</td><td>Los 5 indicadores de las últimas 24 h</td></tr>
+        <tr><td class="mono">sp_estado_nodos</td><td>Última lectura guardada y alertas abiertas de cada nodo</td></tr>
+        <tr><td class="mono">sp_registrar_comando · sp_listar_comandos</td><td>Comandos y su respuesta</td></tr>
+      </table>
+    </section>
+
+    <section class="panel ancho-6" id="panel-acciones" data-vistas="comandos">
+      <div class="panel-cabeza"><h2>Comandos disponibles</h2><span class="h2-sub">lista cerrada; la API rechaza cualquier otro</span></div>
+      <table class="tabla">
+        <tr><th>Comando</th><th>Valor</th><th>Qué hace el nodo</th></tr>
+        <tr><td class="mono">leer_ahora</td><td class="mono">-</td><td>Lee el sensor y lo manda a la API con motivo <span class="mono">comando</span></td></tr>
+        <tr><td class="mono">actuador</td><td class="mono">on · off · auto</td><td>Fuerza su actuador encendido o apagado, o lo regresa a su regla</td></tr>
+        <tr><td class="mono">identificar</td><td class="mono">-</td><td>3 s de señal: el LED parpadea o el buzzer pita</td></tr>
+        <tr><td class="mono">limite</td><td>número</td><td>Cambia el límite de alerta hasta que el nodo se reinicie</td></tr>
+        <tr><td class="mono">diagnostico</td><td class="mono">-</td><td>Contesta su señal Wi-Fi, memoria libre, tiempo encendido e IP</td></tr>
+        <tr><td class="mono">api_url</td><td>URL https</td><td>Cambia a dónde manda el HTTP (túnel); queda retenido</td></tr>
+      </table>
+      <p class="nota">El nodo acepta un comando solo si la firma cuadra y el contador es mayor al último que aceptó. Contesta <span class="mono">ok</span>, <span class="mono">firma_invalida</span>, <span class="mono">repetido</span>, <span class="mono">valor_invalido</span> o <span class="mono">desconocido</span>.</p>
+    </section>
+
+    <section class="panel ancho-12" id="panel-historial" data-vistas="comandos">
+      <div class="panel-cabeza"><h2>Historial de comandos</h2><span class="h2-sub">todos los nodos</span></div>
+      <table class="tabla" id="tabla-historial"></table>
+    </section>
+
+    <section class="panel ancho-6" id="panel-recorrido" data-vistas="arquitectura">
+      <div class="panel-cabeza"><h2>Cómo viaja un dato</h2></div>
+      <ol class="pasos">
+        <li><b>El nodo lee y actúa.</b> Si sale de su límite, prende su actuador sin esperar a la red.</li>
+        <li><b>En vivo por MQTT.</b> Cada 5 s publica la lectura firmada en HiveMQ. La API la recibe y la enseña aquí, pero no la guarda.</li>
+        <li><b>Lo representativo por HTTPS.</b> Al entrar o salir de alerta, con un cambio grande, por comando o cada 30 s, la manda a la API por el túnel de Cloudflare.</li>
+        <li><b>La API valida y guarda.</b> Revisa la firma y los datos, guarda con un procedimiento almacenado y contesta 201 con el id.</li>
+        <li><b>El tablero consulta.</b> Pide GET /api/tablero cada 3 s y GET /api/mediciones para las gráficas.</li>
+        <li><b>Los comandos regresan por MQTT.</b> El tablero pide a la API, la API firma y publica, el nodo ejecuta y contesta firmado.</li>
+      </ol>
+    </section>
+
+    <section class="panel ancho-6" id="panel-coordinacion" data-vistas="arquitectura">
+      <div class="panel-cabeza"><h2>Cómo trabajan juntos los nodos</h2><span class="h2-sub">la API coordina con comandos firmados</span></div>
+      <table class="tabla">
+        <tr><th>Cuando</th><th>La API pide lectura a</th><th>Para saber</th></tr>
+        <tr><td>El N2 avisa tapa abierta más de 30 s</td><td><b>N4</b> y <b>N1</b></td><td>Si entró luz y si subió la temperatura</td></tr>
+        <tr><td>El N4 avisa luz adentro</td><td><b>N2</b></td><td>Si la tapa está abierta</td></tr>
+        <tr><td>El N3 avisa golpe o inclinación</td><td><b>N5</b></td><td>Si la carga se movió o cambió de peso</td></tr>
+      </table>
+      <p class="nota">Cada nodo actúa solo con su actuador; la API escucha el estado de todos por MQTT y, cuando uno entra en alerta, manda <span class="mono">leer_ahora</span> firmado a los nodos que pueden confirmarlo. Las respuestas llegan a la base por HTTPS con motivo <span class="mono">comando</span>. La misma alerta no se coordina dos veces en menos de 20 s.</p>
+    </section>
+
+    <section class="panel ancho-12" id="panel-endpoints" data-vistas="arquitectura">
+      <div class="panel-cabeza"><h2>Endpoints de la API</h2><span class="h2-sub">.NET 10 · 4 capas · ADO.NET con procedimientos almacenados</span></div>
+      <table class="tabla">
+        <tr><th>Método</th><th>Ruta</th><th>Quién la usa</th><th>Qué hace</th><th>Respuestas</th></tr>
+        <tr><td class="mono">POST</td><td class="mono">/api/mediciones</td><td>Nodo</td><td>Guarda una lectura firmada (encabezados X-Nodo y X-Firma)</td><td class="mono">201 · 400 · 401</td></tr>
+        <tr><td class="mono">POST</td><td class="mono">/api/eventos</td><td>Nodo</td><td>Abre o cierra una alerta</td><td class="mono">201 · 400 · 401</td></tr>
+        <tr><td class="mono">POST</td><td class="mono">/api/comandos</td><td>Tablero</td><td>Firma y publica un comando (encabezado X-Clave)</td><td class="mono">201 · 400 · 401 · 503</td></tr>
+        <tr><td class="mono">GET</td><td class="mono">/api/tablero</td><td>Tablero</td><td>Todo lo de esta página en una llamada</td><td class="mono">200</td></tr>
+        <tr><td class="mono">GET</td><td class="mono">/api/mediciones</td><td>Tablero</td><td>Historial con filtros por nodo, variable y límite</td><td class="mono">200 · 400</td></tr>
+        <tr><td class="mono">GET</td><td class="mono">/api/eventos · /api/comandos</td><td>Tablero</td><td>Alertas y comandos recientes</td><td class="mono">200</td></tr>
+        <tr><td class="mono">GET</td><td class="mono">/api/estado</td><td>Revisión</td><td>Si la API, la base y MQTT están vivos</td><td class="mono">200</td></tr>
+      </table>
+    </section>
+
+    <section class="panel ancho-6" id="panel-parametros" data-vistas="configuracion">
+      <div class="panel-cabeza"><h2>Parámetros del sistema</h2></div>
+      <table class="tabla" id="tabla-parametros"></table>
+    </section>
+
+    <details class="panel ancho-6 config" id="panel-config" data-vistas="configuracion" open>
+      <summary>Clave del tablero y túnel</summary>
+      <div class="config-campos">
         <label>Clave del tablero
           <input type="password" id="clave" autocomplete="off" placeholder="ClaveTablero de secretos.json">
         </label>
@@ -91,9 +252,10 @@
           <input type="url" id="url-publica" placeholder="https://xxxx.trycloudflare.com">
         </label>
         <button type="button" id="boton-url">Mandar la URL a los 5 nodos</button>
-      </details>
-    </aside>
+      </div>
+    </details>
   </main>
+  </div>
 
   <footer>
     <b>En vivo</b>: último mensaje MQTT del nodo (HiveMQ, no se guarda). <b>Guardado</b>: lectura que el nodo mandó por HTTPS a la API y quedó en MySQL <code>iot_reto</code>.

@@ -3,8 +3,7 @@ using System.Text.Json.Serialization;
 namespace InsuTrack.Entities;
 
 /// <summary>
-/// Una alerta con inicio y fin (temperatura fuera de rango, tapa abierta, golpe, luz, peso).
-/// El nodo avisa por HTTP (POST /api/eventos) cuando empieza y cuando termina.
+/// Alerta de un nodo con su inicio y su fin.
 /// </summary>
 public class Evento
 {

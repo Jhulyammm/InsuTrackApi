@@ -1,5 +1,5 @@
-﻿# revisar_servidor.ps1 - Se corre EN EL SERVIDOR (escritorio remoto). Revisa lo que la API necesita.
-# Uso: clic derecho > Ejecutar con PowerShell   (o: powershell -ExecutionPolicy Bypass -File revisar_servidor.ps1)
+﻿# Revisa en el servidor las conexiones que necesita la API.
+# Uso: powershell -ExecutionPolicy Bypass -File revisar_servidor.ps1
 
 function Revisar($nombre, $servidor, $puerto) {
     $ok = Test-NetConnection $servidor -Port $puerto -InformationLevel Quiet -WarningAction SilentlyContinue

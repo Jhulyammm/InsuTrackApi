@@ -1,9 +1,8 @@
 -- 01_tablas.sql
--- Tablas que usa la API. Se puede correr varias veces sin borrar datos:
--- nodos, eventos y comandos ya existen desde el Avance 2 y CREATE TABLE IF NOT EXISTS no las toca.
+-- Tablas que usa la API.
 USE iot_reto;
 
--- Los 5 NodeMCU. La MAC identifica cada placa, como en la actividad WhoAmI.
+-- Nodos con la MAC de cada placa.
 CREATE TABLE IF NOT EXISTS nodos (
   nodo_id              CHAR(2)      PRIMARY KEY,
   nombre               VARCHAR(60)  NOT NULL,
@@ -17,8 +16,7 @@ CREATE TABLE IF NOT EXISTS nodos (
   UNIQUE KEY uq_nodos_mac (mac_address)
 );
 
--- Si nodos ya existía sin estas columnas, se agregan.
--- MySQL no tiene ADD COLUMN IF NOT EXISTS, por eso primero se revisa information_schema.
+-- Columnas de nodos que se agregan si faltan.
 SET @falta := (SELECT COUNT(*) = 0 FROM information_schema.COLUMNS
                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'nodos' AND COLUMN_NAME = 'mac_address');
 SET @sql := IF(@falta, 'ALTER TABLE nodos ADD COLUMN mac_address VARCHAR(17) NULL', 'SELECT ''mac_address ya existe''');
@@ -45,7 +43,7 @@ SET @falta := (SELECT COUNT(*) = 0 FROM information_schema.STATISTICS
 SET @sql := IF(@falta, 'ALTER TABLE nodos ADD UNIQUE KEY uq_nodos_mac (mac_address)', 'SELECT ''uq_nodos_mac ya existe''');
 PREPARE paso FROM @sql; EXECUTE paso; DEALLOCATE PREPARE paso;
 
--- Lecturas que los nodos mandaron por HTTP. Lo que llega por MQTT no se guarda.
+-- Mediciones que los nodos mandan por HTTP.
 CREATE TABLE IF NOT EXISTS mediciones (
   id           BIGINT       NOT NULL AUTO_INCREMENT,
   nodo         VARCHAR(10)  NOT NULL,
@@ -93,7 +91,7 @@ CREATE TABLE IF NOT EXISTS eventos (
   FOREIGN KEY (nodo_id) REFERENCES nodos(nodo_id)
 );
 
--- Comandos que la API manda a los nodos por MQTT, con su vencimiento y respuesta.
+-- Comandos que la API manda a los nodos por MQTT.
 CREATE TABLE IF NOT EXISTS comandos (
   cmd_id         VARCHAR(40)  PRIMARY KEY,
   nodo_id        CHAR(2)      NOT NULL,

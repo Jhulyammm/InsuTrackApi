@@ -4,15 +4,12 @@ using System.Text;
 namespace InsuTrack.Business;
 
 /// <summary>
-/// Firma de los mensajes con HMAC-SHA256.
-/// El nodo y la API comparten una llave secreta. Con la llave se calcula una "firma" del texto;
-/// si alguien cambia una sola letra del mensaje, o no tiene la llave, la firma ya no coincide.
-/// En el broker público cualquiera puede LEER los mensajes, pero nadie puede INVENTAR uno válido.
+/// Calcula y verifica firmas HMAC-SHA256 con la llave de cada nodo.
 /// </summary>
 public static class Firma
 {
     /// <summary>
-    /// Regresa la firma en hexadecimal (64 letras), igual que la calcula el NodeMCU.
+    /// Regresa la firma HMAC-SHA256 del texto en hexadecimal.
     /// </summary>
     public static string Calcular(string llave, string texto)
     {
@@ -22,7 +19,7 @@ public static class Firma
     }
 
     /// <summary>
-    /// true si la firma que llegó es la correcta para ese texto (no importan mayúsculas).
+    /// Indica si la firma recibida corresponde al texto.
     /// </summary>
     public static bool EsValida(string llave, string texto, string? firmaRecibida)
     {

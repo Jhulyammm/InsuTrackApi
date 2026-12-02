@@ -4,9 +4,8 @@ using MySqlConnector;
 namespace InsuTrack.Data;
 
 /// <summary>
-/// Fábrica de conexiones a MySQL (como la de la plantilla, pero con MySqlConnector en lugar de SqlClient,
-/// porque la base del equipo en el servidor 10.14.255.112 es MySQL).
-/// La cadena de conexión sale de appsettings.json y la contraseña de secretos.json.
+/// Fábrica de conexiones a MySQL con MySqlConnector.
+/// Obtiene la cadena de conexión desde la configuración.
 /// </summary>
 public class DbConnectionFactory
 {
@@ -19,7 +18,7 @@ public class DbConnectionFactory
     }
 
     /// <summary>
-    /// Crea una conexión nueva. Quien la usa la abre y la cierra con 'await using'.
+    /// Crea y devuelve una nueva conexión a MySQL.
     /// </summary>
     public MySqlConnection CreateConnection()
     {

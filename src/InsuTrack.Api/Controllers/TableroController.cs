@@ -7,8 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace InsuTrack.Api.Controllers;
 
 /// <summary>
-/// GET api/tablero: todo lo que pinta la página del tablero, en una sola llamada (la página la pide cada 3 s).
-/// GET api/estado:  revisión rápida de que la API, la base y MQTT estén vivos.
+/// Controlador del tablero y del estado de la API.
 /// </summary>
 [ApiController]
 [Route("api")]
@@ -30,6 +29,10 @@ public class TableroController : ControllerBase
         _logger = logger;
     }
 
+    /// <summary>
+    /// GET: api/tablero
+    /// Obtiene los datos que muestra el tablero.
+    /// </summary>
     [HttpGet("tablero")]
     public async Task<ActionResult<ApiResponse<Tablero>>> Tablero()
     {
@@ -45,6 +48,10 @@ public class TableroController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// GET: api/estado
+    /// Revisa la conexión con MQTT y con la base de datos.
+    /// </summary>
     [HttpGet("estado")]
     public async Task<ActionResult<ApiResponse<object>>> Estado()
     {

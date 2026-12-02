@@ -4,7 +4,7 @@ using InsuTrack.Entities;
 namespace InsuTrack.Business;
 
 /// <summary>
-/// Arma la respuesta del tablero juntando la base (lo guardado) con la memoria (lo en vivo de MQTT).
+/// Arma la respuesta del tablero con los datos de la base y los datos en vivo de MQTT.
 /// </summary>
 public class TableroService
 {
@@ -36,10 +36,15 @@ public class TableroService
             Nodos = await _tablero.EstadoNodosAsync(),
             Eventos = await _eventos.ListarAsync(15),
             ResumenAlertas = await _tablero.ResumenAlertasAsync(),
-            Comandos = await _comandos.ListarAsync(10)
+            Comandos = await _comandos.ListarAsync(30),
+            MqttRecientes = _enVivo.MensajesRecientes()
         };
 
-        // El último valor guardado de cada variable, repartido a su nodo.
+        foreach (Comando comando in tablero.Comandos)
+        {
+            comando.Respuesta = _enVivo.RespuestaDe(comando.CmdId);
+        }
+
         List<Medicion> ultimas = await _mediciones.UltimasPorVariableAsync();
         foreach (NodoTablero nodo in tablero.Nodos)
         {

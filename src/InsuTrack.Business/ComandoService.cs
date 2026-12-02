@@ -5,10 +5,7 @@ using Microsoft.Extensions.Configuration;
 namespace InsuTrack.Business;
 
 /// <summary>
-/// Prepara los comandos que se mandan a los nodos y anota lo que contestan.
-/// Un comando viaja así por MQTT:   accion|valor|contador|firma
-/// y la firma se calcula sobre      Nx|accion|valor|contador
-/// (lleva el id del nodo para que un comando del N1 no le sirva al N3).
+/// Prepara y firma los comandos que se mandan a los nodos y registra sus respuestas.
 /// </summary>
 public class ComandoService
 {
@@ -24,20 +21,18 @@ public class ComandoService
     }
 
     /// <summary>
-    /// Valida lo que pidió el tablero, firma un comando por nodo y lo guarda como "pendiente".
-    /// Quien llama lo publica en MQTT y luego lo marca como "enviado".
+    /// Valida la solicitud, firma un comando por nodo y lo guarda como pendiente.
     /// </summary>
     public async Task<List<Comando>> PrepararAsync(ComandoEntrada entrada)
     {
         string accion = (entrada.Accion ?? "").Trim().ToLowerInvariant();
         if (!ReglasNodos.Acciones.Contains(accion))
         {
-            throw new ArgumentException("Acción no permitida. Usa leer_ahora, actuador o api_url.");
+            throw new ArgumentException("Acción no permitida. Usa leer_ahora, actuador, identificar, limite, diagnostico o api_url.");
         }
 
         string valor = ValidarValor(accion, entrada.Valor);
 
-        // "todos" manda el mismo comando a cada nodo, cada uno con su propia firma.
         List<string> nodos;
         if ((entrada.Nodo ?? "").Trim().ToLowerInvariant() == "todos")
         {
@@ -70,7 +65,6 @@ public class ComandoService
                 Estado = "pendiente",
                 Topico = $"{_prefijo}/{nodo}/comando",
                 Mensaje = $"{accion}|{valor}|{contador}|{firma}",
-                // La URL se deja retenida: el nodo la recibe aunque se conecte después.
                 Retener = accion == "api_url"
             };
 
@@ -87,7 +81,7 @@ public class ComandoService
     }
 
     /// <summary>
-    /// Lo que contestó el nodo en .../respuesta: "contador|resultado" (la firma ya se revisó antes).
+    /// Registra la respuesta de un nodo a un comando.
     /// </summary>
     public async Task<string> RegistrarRespuestaAsync(string nodo, string texto)
     {
@@ -100,13 +94,12 @@ public class ComandoService
         string resultado = partes[1];
         string cmdId = $"{nodo}-{contador}";
 
-        // "repetido" pasa cuando el nodo vuelve a recibir la URL retenida: no cambia nada.
         if (resultado == "repetido")
         {
             return $"{cmdId} repetido (ya se había aplicado)";
         }
 
-        string estado = resultado == "ok" ? "ok" : "rechazado";
+        string estado = resultado == "ok" || resultado.StartsWith("ok ") ? "ok" : "rechazado";
         await _repository.ActualizarEstadoAsync(cmdId, estado);
         return $"{cmdId} -> {estado} ({resultado})";
     }
@@ -120,9 +113,18 @@ public class ComandoService
     {
         valor = (valor ?? "").Trim();
 
-        if (accion == "leer_ahora")
+        if (accion == "leer_ahora" || accion == "identificar" || accion == "diagnostico")
         {
             return "-";
+        }
+        if (accion == "limite")
+        {
+            if (!double.TryParse(valor, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double numero)
+                || !double.IsFinite(numero) || numero <= 0 || numero > 10000)
+            {
+                throw new ArgumentException("Para 'limite' el valor es un número mayor que 0 y hasta 10000 (con punto decimal).");
+            }
+            return numero.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
         }
         if (accion == "actuador")
         {

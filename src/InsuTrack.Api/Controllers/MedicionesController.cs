@@ -5,8 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace InsuTrack.Api.Controllers;
 
 /// <summary>
-/// POST: el NodeMCU manda una lectura representativa (firmada).
-/// GET:  cualquiera puede consultar lo guardado (lo usan el tablero y las pruebas con Thunder Client).
+/// Controlador para recibir y consultar las mediciones de los nodos.
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
@@ -23,12 +22,11 @@ public class MedicionesController : ControllerBase
 
     /// <summary>
     /// POST: api/mediciones
-    /// Encabezados: X-Nodo (N1..N5) y X-Firma (HMAC del cuerpo). Cuerpo: JSON de la medición.
+    /// Registra una medición firmada por un nodo. Encabezados: X-Nodo, X-Firma.
     /// </summary>
     [HttpPost]
     public async Task<ActionResult<ApiResponse<object>>> Recibir()
     {
-        // Se lee el cuerpo como texto porque la firma se calcula sobre el texto exacto que mandó el nodo.
         using var lector = new StreamReader(Request.Body);
         string cuerpo = await lector.ReadToEndAsync();
         string? nodo = Request.Headers["X-Nodo"];
@@ -59,6 +57,7 @@ public class MedicionesController : ControllerBase
 
     /// <summary>
     /// GET: api/mediciones?nodo=N1&amp;variable=temperatura&amp;limite=20
+    /// Obtiene las mediciones guardadas, con filtro opcional por nodo y variable.
     /// </summary>
     [HttpGet]
     public async Task<ActionResult<ApiResponse<List<Medicion>>>> Listar(string? nodo, string? variable, int limite = 20)

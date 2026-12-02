@@ -4,12 +4,7 @@ using InsuTrack.Entities;
 namespace InsuTrack.Business;
 
 /// <summary>
-/// Decide qué hacer con cada mensaje que llega por MQTT. No guarda lecturas en la base:
-/// lo de MQTT es "en vivo" (regla del profe: a la base solo llega lo que manda el nodo por HTTP).
-///
-///   .../Nx/telemetria   json\nfirma          -> valor en vivo para el tablero
-///   .../Nx/estado       texto\nfirma         -> online, normal, alerta:tipo  ("offline" llega sin firma: es el último deseo)
-///   .../Nx/respuesta    contador|resultado\nfirma -> se anota en la tabla comandos
+/// Procesa los mensajes que llegan por MQTT: telemetría, estado y respuestas a comandos.
 /// </summary>
 public class ProcesadorMqtt
 {
@@ -25,11 +20,35 @@ public class ProcesadorMqtt
     }
 
     /// <summary>
-    /// Regresa una línea para el registro (log) que explica qué se hizo con el mensaje.
+    /// Procesa un mensaje, lo anota en la bitácora y regresa el resultado para el log.
     /// </summary>
     public async Task<string> ProcesarAsync(string topico, string payload, bool retenido = false)
     {
-        // insutrack/equipo/N3/telemetria -> nodo = N3, tipo = telemetria
+        string resultado = await ProcesarInternoAsync(topico, payload, retenido);
+
+        int corte = payload.LastIndexOf('\n');
+        string texto = corte < 0 ? payload : payload.Substring(0, corte).TrimEnd('\r');
+        string firma = corte < 0 ? "" : payload.Substring(corte + 1).Trim();
+        string[] partes = topico.Split('/');
+
+        _enVivo.AnotarMensaje(new MensajeMqtt
+        {
+            Hora = DateTime.Now,
+            Direccion = "entrada",
+            Nodo = partes.Length >= 2 ? partes[partes.Length - 2] : "?",
+            Topico = topico,
+            Texto = texto.Length > 220 ? texto.Substring(0, 220) + "…" : texto,
+            Firma = firma.Length > 10 ? firma.Substring(0, 10) + "…" : firma,
+            Resultado = resultado.StartsWith("RECHAZADO") ? "rechazado" : "aceptado",
+            Detalle = (retenido ? "(retenido) " : "") + resultado
+        });
+
+        return resultado;
+    }
+
+    private async Task<string> ProcesarInternoAsync(string topico, string payload, bool retenido)
+    {
+        // Tópico: prefijo/nodo/tipo
         string[] partes = topico.Split('/');
         if (partes.Length < 2)
         {
@@ -44,14 +63,13 @@ public class ProcesadorMqtt
             return Rechazar($"nodo desconocido en {topico}");
         }
 
-        // El último deseo (LWT) lo publica el broker cuando el nodo se desconecta: no puede llevar firma.
+        // Mensaje LWT del broker: llega sin firma.
         if (tipo == "estado" && payload.Trim() == "offline")
         {
             _enVivo.GuardarEstado(nodo, "offline", contactoNuevo: false);
             return $"{nodo} se desconectó (offline)";
         }
 
-        // Separar el texto de la firma: lo que va después del último salto de línea es la firma.
         int corte = payload.LastIndexOf('\n');
         if (corte < 0)
         {
@@ -88,7 +106,6 @@ public class ProcesadorMqtt
 
         if (tipo == "estado")
         {
-            // Un estado retenido es el último que se conocía, no una señal de que el nodo siga vivo.
             _enVivo.GuardarEstado(nodo, texto, contactoNuevo: !retenido);
             return $"{nodo} estado = {texto}{(retenido ? " (retenido)" : "")}";
         }
@@ -96,6 +113,11 @@ public class ProcesadorMqtt
         if (tipo == "respuesta")
         {
             string resultado = await _comandos.RegistrarRespuestaAsync(nodo, texto);
+            int separador = texto.IndexOf('|');
+            if (separador > 0)
+            {
+                _enVivo.GuardarRespuesta($"{nodo}-{texto.Substring(0, separador)}", texto.Substring(separador + 1));
+            }
             return $"{nodo} respondió: {resultado}";
         }
 

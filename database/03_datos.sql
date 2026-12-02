@@ -1,6 +1,5 @@
 -- 03_datos.sql
--- Los 5 nodos con la MAC de su placa. Cada sketch imprime su MAC al arrancar, para comprobarla.
--- Si el nodo ya existe, solo se actualizan sus datos.
+-- Datos de los 5 nodos; si el nodo ya existe, se actualizan.
 USE iot_reto;
 
 INSERT INTO nodos (nodo_id, nombre, ubicacion, modo_energia, intervalo_lectura_s,

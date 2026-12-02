@@ -3,9 +3,7 @@ using InsuTrack.Entities;
 namespace InsuTrack.Business;
 
 /// <summary>
-/// Lo último que llegó por MQTT de cada nodo. Vive en memoria (no se guarda en la base):
-/// así el tablero muestra el valor en vivo aunque esa lectura no fuera representativa.
-/// Usa un candado (lock) porque el servicio de MQTT escribe y el tablero lee al mismo tiempo.
+/// Guarda en memoria lo último que llegó por MQTT de cada nodo y la bitácora de mensajes.
 /// </summary>
 public class DatosEnVivo
 {
@@ -15,6 +13,58 @@ public class DatosEnVivo
     private readonly Dictionary<string, Dictionary<string, LecturaVivo>> _lecturas = new();
     private int _mensajesVivo;
     private int _mensajesRechazados;
+
+    private readonly Dictionary<string, string> _respuestas = new();
+
+    private const int MaximoBitacora = 60;
+    private readonly List<MensajeMqtt> _bitacora = new();
+
+    /// <summary>
+    /// Guarda lo que contestó un nodo a un comando (por ejemplo, su diagnóstico).
+    /// </summary>
+    public void GuardarRespuesta(string cmdId, string respuesta)
+    {
+        lock (_candado)
+        {
+            _respuestas[cmdId] = respuesta;
+        }
+    }
+
+    public string? RespuestaDe(string cmdId)
+    {
+        lock (_candado)
+        {
+            return _respuestas.TryGetValue(cmdId, out string? r) ? r : null;
+        }
+    }
+
+    /// <summary>
+    /// Anota un mensaje MQTT en la bitácora.
+    /// </summary>
+    public void AnotarMensaje(MensajeMqtt mensaje)
+    {
+        lock (_candado)
+        {
+            _bitacora.Add(mensaje);
+            if (_bitacora.Count > MaximoBitacora)
+            {
+                _bitacora.RemoveAt(0);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Copia de la bitácora, del más nuevo al más viejo.
+    /// </summary>
+    public List<MensajeMqtt> MensajesRecientes()
+    {
+        lock (_candado)
+        {
+            var copia = new List<MensajeMqtt>(_bitacora);
+            copia.Reverse();
+            return copia;
+        }
+    }
 
     public void GuardarLectura(string nodo, string variable, double valor, string unidad)
     {
@@ -37,8 +87,7 @@ public class DatosEnVivo
     }
 
     /// <summary>
-    /// contactoNuevo = false cuando el mensaje es "offline" (lo publica el broker cuando el nodo se cae)
-    /// o cuando es retenido (el broker lo reenvía al reconectarse la API): eso no prueba que el nodo siga vivo.
+    /// Guarda el estado de un nodo y, si contactoNuevo es true, la hora de su último contacto.
     /// </summary>
     public void GuardarEstado(string nodo, string estado, bool contactoNuevo)
     {

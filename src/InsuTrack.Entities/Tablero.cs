@@ -3,8 +3,7 @@ using System.Text.Json.Serialization;
 namespace InsuTrack.Entities;
 
 /// <summary>
-/// Todo lo que el tablero necesita en una sola respuesta (GET /api/tablero).
-/// Lo "en vivo" viene de MQTT y vive en memoria; lo demás viene de la base.
+/// Respuesta de GET /api/tablero con los datos guardados y los datos en vivo.
 /// </summary>
 public class Tablero
 {
@@ -34,6 +33,43 @@ public class Tablero
 
     [JsonPropertyName("comandos")]
     public List<Comando> Comandos { get; set; } = new();
+
+    // Últimos mensajes MQTT recibidos y enviados
+    [JsonPropertyName("mqtt_recientes")]
+    public List<MensajeMqtt> MqttRecientes { get; set; } = new();
+}
+
+/// <summary>
+/// Mensaje MQTT recibido o enviado por la API, para la bitácora del tablero.
+/// </summary>
+public class MensajeMqtt
+{
+    [JsonPropertyName("hora")]
+    public DateTime Hora { get; set; }
+
+    // entrada o salida
+    [JsonPropertyName("direccion")]
+    public string Direccion { get; set; } = "entrada";
+
+    [JsonPropertyName("nodo")]
+    public string Nodo { get; set; } = string.Empty;
+
+    [JsonPropertyName("topico")]
+    public string Topico { get; set; } = string.Empty;
+
+    // Texto sin la firma
+    [JsonPropertyName("texto")]
+    public string Texto { get; set; } = string.Empty;
+
+    [JsonPropertyName("firma")]
+    public string Firma { get; set; } = string.Empty;
+
+    // aceptado, rechazado o enviado (comandos)
+    [JsonPropertyName("resultado")]
+    public string Resultado { get; set; } = string.Empty;
+
+    [JsonPropertyName("detalle")]
+    public string Detalle { get; set; } = string.Empty;
 }
 
 public class NodoTablero
@@ -44,7 +80,7 @@ public class NodoTablero
     [JsonPropertyName("nombre")]
     public string Nombre { get; set; } = string.Empty;
 
-    // online, offline, normal o alerta:tipo (llega por MQTT). "sin datos" si nunca habló.
+    // online, offline, normal, alerta:tipo o sin datos
     [JsonPropertyName("estado")]
     public string Estado { get; set; } = "sin datos";
 
@@ -107,7 +143,7 @@ public class ResumenAlerta
 }
 
 /// <summary>
-/// Los 5 indicadores del Discovery (últimas 24 horas).
+/// Los 5 indicadores de las últimas 24 horas.
 /// </summary>
 public class Indicadores
 {

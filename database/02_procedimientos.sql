@@ -1,12 +1,10 @@
 -- 02_procedimientos.sql
--- Procedimientos que usa la API. Cada uno se borra y se vuelve a crear, así que se puede correr varias veces.
+-- Procedimientos almacenados que usa la API.
 USE iot_reto;
 
 DELIMITER $$
 
--- Guarda una medición que llegó por HTTP.
--- Si el nodo reintenta el mismo mensaje (mismo seq y uptime), no se duplica:
--- se regresa el id que ya existía.
+-- Guarda una medición; si ya existe con el mismo seq y uptime, regresa su id.
 DROP PROCEDURE IF EXISTS sp_insertar_medicion $$
 CREATE PROCEDURE sp_insertar_medicion(
   IN p_nodo     VARCHAR(10),
@@ -37,8 +35,7 @@ BEGIN
   SELECT v_id AS id;
 END $$
 
--- Abre una alerta. Si ya hay una abierta del mismo tipo en ese nodo,
--- regresa esa (así un reintento del nodo no crea dos).
+-- Abre una alerta o regresa la que ya está abierta del mismo tipo.
 DROP PROCEDURE IF EXISTS sp_abrir_evento $$
 CREATE PROCEDURE sp_abrir_evento(
   IN p_nodo    CHAR(2),
@@ -62,8 +59,7 @@ BEGIN
   SELECT v_id AS id;
 END $$
 
--- Cierra la alerta abierta más reciente de ese tipo en ese nodo.
--- Regresa el id cerrado (o NULL si no había ninguna abierta).
+-- Cierra la alerta abierta más reciente de ese tipo y regresa su id.
 DROP PROCEDURE IF EXISTS sp_cerrar_evento $$
 CREATE PROCEDURE sp_cerrar_evento(
   IN p_nodo  CHAR(2),
@@ -84,8 +80,7 @@ BEGIN
   SELECT v_id AS id;
 END $$
 
--- Siguiente número de comando para un nodo (1, 2, 3...).
--- El nodo solo acepta un comando si su número es mayor al último que aceptó.
+-- Siguiente número de comando para un nodo.
 DROP PROCEDURE IF EXISTS sp_siguiente_contador $$
 CREATE PROCEDURE sp_siguiente_contador(IN p_nodo CHAR(2))
 BEGIN
@@ -94,7 +89,7 @@ BEGIN
   WHERE nodo_id = p_nodo;
 END $$
 
--- Registra un comando que la API está por publicar. Vence en 1 minuto.
+-- Registra un comando nuevo que vence en 1 minuto.
 DROP PROCEDURE IF EXISTS sp_registrar_comando $$
 CREATE PROCEDURE sp_registrar_comando(
   IN p_cmd_id   VARCHAR(40),
@@ -121,7 +116,7 @@ BEGIN
   SELECT ROW_COUNT() AS filas;
 END $$
 
--- Consultas para el tablero y para las evidencias (GET de la API).
+-- Lista las mediciones, con filtro opcional por nodo y variable.
 DROP PROCEDURE IF EXISTS sp_listar_mediciones $$
 CREATE PROCEDURE sp_listar_mediciones(
   IN p_nodo     VARCHAR(10),
@@ -129,7 +124,6 @@ CREATE PROCEDURE sp_listar_mediciones(
   IN p_limite   INT
 )
 BEGIN
-  -- p_nodo o p_variable en NULL significa "todos".
   SELECT id, nodo, sensor, variable, valor, unidad, seq, uptime_ms, motivo, topico, recibido_at
   FROM mediciones
   WHERE (p_nodo IS NULL OR nodo = p_nodo)
@@ -159,7 +153,7 @@ BEGIN
   LIMIT p_limite;
 END $$
 
--- Un renglón por nodo: cuándo guardó su última lectura y cuántas alertas tiene abiertas.
+-- Un renglón por nodo con su última medición y sus alertas abiertas.
 DROP PROCEDURE IF EXISTS sp_estado_nodos $$
 CREATE PROCEDURE sp_estado_nodos()
 BEGIN
@@ -183,7 +177,7 @@ BEGIN
   ORDER BY m.nodo, m.variable;
 END $$
 
--- Un renglón por tipo de alerta (últimas 24 h y las que siguen abiertas): lo usa la hoja de recepción del tablero.
+-- Resumen por tipo de alerta de las últimas 24 horas y de las que siguen abiertas.
 DROP PROCEDURE IF EXISTS sp_resumen_alertas $$
 CREATE PROCEDURE sp_resumen_alertas()
 BEGIN
@@ -198,34 +192,27 @@ BEGIN
   GROUP BY tipo;
 END $$
 
--- Los 5 indicadores del Discovery, calculados sobre las últimas 24 horas.
+-- Los 5 indicadores de las últimas 24 horas.
 DROP PROCEDURE IF EXISTS sp_indicadores $$
 CREATE PROCEDURE sp_indicadores()
 BEGIN
   SELECT
-    -- 1. Temperatura actual de la caja (última que guardó el N1)
     (SELECT valor FROM mediciones WHERE nodo = 'N1' AND variable = 'temperatura'
       ORDER BY id DESC LIMIT 1) AS temp_actual,
-    -- 2. Promedio, mínima y máxima del recorrido
     (SELECT ROUND(AVG(valor), 1) FROM mediciones WHERE nodo = 'N1' AND variable = 'temperatura'
       AND recibido_at >= NOW() - INTERVAL 1 DAY) AS temp_promedio,
     (SELECT MIN(valor) FROM mediciones WHERE nodo = 'N1' AND variable = 'temperatura'
       AND recibido_at >= NOW() - INTERVAL 1 DAY) AS temp_minima,
     (SELECT MAX(valor) FROM mediciones WHERE nodo = 'N1' AND variable = 'temperatura'
       AND recibido_at >= NOW() - INTERVAL 1 DAY) AS temp_maxima,
-    -- 3. Minutos fuera de rango (suma de lo que duraron las alertas de temperatura)
     (SELECT ROUND(IFNULL(SUM(TIMESTAMPDIFF(SECOND, inicio_at, IFNULL(fin_at, NOW()))), 0) / 60, 1)
       FROM eventos WHERE tipo IN ('temperatura_alta', 'temperatura_baja')
       AND inicio_at >= NOW() - INTERVAL 1 DAY) AS minutos_fuera_rango,
-    -- 4. Veces que se abrió la caja (tapa del N2 o luz del N4)
     (SELECT COUNT(*) FROM eventos WHERE tipo IN ('tapa_abierta', 'luz')
       AND inicio_at >= NOW() - INTERVAL 1 DAY) AS aperturas,
-    -- 5. Incidentes de manejo (golpes e inclinación del N3, peso incorrecto del N5)
     (SELECT COUNT(*) FROM eventos WHERE tipo IN ('golpe', 'inclinacion', 'peso_incorrecto')
       AND inicio_at >= NOW() - INTERVAL 1 DAY) AS incidentes_manejo,
-    -- Extra: cuántas lecturas se guardaron (para comparar contra las que pasaron por MQTT)
     (SELECT COUNT(*) FROM mediciones WHERE recibido_at >= NOW() - INTERVAL 1 DAY) AS mediciones_guardadas_24h,
-    -- Desde cuándo hay datos (la base no tiene "viaje": el tablero muestra desde la primera lectura de las últimas 24 h)
     (SELECT MIN(recibido_at) FROM mediciones WHERE recibido_at >= NOW() - INTERVAL 1 DAY) AS primera_medicion_24h,
     NOW() AS calculado_at;
 END $$

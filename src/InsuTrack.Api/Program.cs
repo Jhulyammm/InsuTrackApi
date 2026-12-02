@@ -4,13 +4,10 @@ using InsuTrack.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// secretos.json NO se entrega: trae la contraseña de la base, las llaves de los nodos y la clave del tablero.
-// Se copia de secretos.ejemplo.json y se llena en cada máquina.
+// Secretos locales: contraseña de la base, llaves de los nodos y clave del tablero.
 builder.Configuration.AddJsonFile("secretos.json", optional: true, reloadOnChange: false);
 
-// Inyección de dependencias (igual que la plantilla, por capas).
-// Todo es Singleton: estas clases no guardan datos de una petición a otra,
-// y además las usa el servicio de MQTT, que vive todo el tiempo.
+// Inyección de dependencias por capas
 
 // 1. Capa Data: conexiones y repositorios
 builder.Services.AddSingleton<DbConnectionFactory>();
@@ -19,7 +16,7 @@ builder.Services.AddSingleton<EventoRepository>();
 builder.Services.AddSingleton<ComandoRepository>();
 builder.Services.AddSingleton<TableroRepository>();
 
-// 2. Capa Business: reglas, firma y lo que llega en vivo
+// 2. Capa Business: servicios y reglas de negocio
 builder.Services.AddSingleton<LlavesNodos>();
 builder.Services.AddSingleton<DatosEnVivo>();
 builder.Services.AddSingleton<MedicionService>();
@@ -27,8 +24,9 @@ builder.Services.AddSingleton<EventoService>();
 builder.Services.AddSingleton<ComandoService>();
 builder.Services.AddSingleton<TableroService>();
 builder.Services.AddSingleton<ProcesadorMqtt>();
+builder.Services.AddSingleton<Coordinacion>();
 
-// 3. MQTT: un solo cliente que corre en segundo plano y que también usan los controladores
+// 3. Cliente MQTT en segundo plano
 builder.Services.AddSingleton<MqttServicio>();
 builder.Services.AddHostedService(proveedor => proveedor.GetRequiredService<MqttServicio>());
 
@@ -37,7 +35,7 @@ builder.Services.AddControllers();
 
 var app = builder.Build();
 
-// Aviso si faltan las llaves: sin ellas la API rechaza todo lo que mandan los nodos.
+// Avisa si no hay llaves de nodos configuradas.
 var llaves = app.Services.GetRequiredService<LlavesNodos>();
 if (llaves.Nodos().Count == 0)
 {
@@ -48,7 +46,7 @@ else
     app.Logger.LogInformation("Nodos con llave: {Nodos}", string.Join(", ", llaves.Nodos()));
 }
 
-// El tablero son archivos estáticos en wwwroot (index.html, tablero.js, estilos.css).
+// Archivos estáticos del tablero en wwwroot.
 app.UseDefaultFiles();
 app.UseStaticFiles();
 

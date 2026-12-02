@@ -3,8 +3,7 @@ using System.Text.Json.Serialization;
 namespace InsuTrack.Entities;
 
 /// <summary>
-/// Una lectura de un sensor. El nodo la manda por HTTP (POST /api/mediciones)
-/// solo cuando es representativa; la API la guarda en la tabla mediciones.
+/// Lectura de un sensor que el nodo manda por HTTP y se guarda en la tabla mediciones.
 /// </summary>
 public class Medicion
 {
@@ -32,7 +31,7 @@ public class Medicion
     [JsonPropertyName("uptime_ms")]
     public long? UptimeMs { get; set; }
 
-    // Por qué el nodo decidió mandarla: alerta, cambio, latido o comando.
+    // alerta, cambio, latido o comando
     [JsonPropertyName("motivo")]
     public string? Motivo { get; set; }
 

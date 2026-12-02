@@ -3,7 +3,7 @@ using MySqlConnector;
 namespace InsuTrack.Data;
 
 /// <summary>
-/// Ayudas para leer columnas que pueden venir vacías (NULL) sin repetir el mismo if en todos lados.
+/// Métodos para leer columnas que pueden venir en NULL.
 /// </summary>
 public static class Lector
 {

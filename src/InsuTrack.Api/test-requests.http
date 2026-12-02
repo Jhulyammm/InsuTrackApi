@@ -1,7 +1,7 @@
-### Pruebas rápidas (Thunder Client / REST Client de VS Code), como en la plantilla
+### Pruebas de la API
 @api = http://localhost:5000
 
-### ¿Está viva? (MQTT y base)
+### Estado de la API, MQTT y la base
 GET {{api}}/api/estado
 
 ### Últimas 20 mediciones guardadas
@@ -13,22 +13,20 @@ GET {{api}}/api/mediciones?nodo=N1&variable=temperatura&limite=10
 ### Alertas
 GET {{api}}/api/eventos?limite=20
 
-### Todo lo del tablero
+### Datos del tablero
 GET {{api}}/api/tablero
 
 ### Comandos recientes
 GET {{api}}/api/comandos
 
-### Mandar un comando (la clave está en secretos.json -> ClaveTablero)
+### Mandar un comando (X-Clave = ClaveTablero de secretos.json)
 POST {{api}}/api/comandos
 Content-Type: application/json
 X-Clave: PON_AQUI_LA_CLAVE
 
 {"nodo":"N3","accion":"leer_ahora"}
 
-### Una medición como la manda el nodo.
-### La firma se saca con:  python ..\..\..\nodos\probar_firma.py --llave <llave del N3> --texto '<el cuerpo exacto>'
-### Si la firma no cuadra, la API contesta 401 (sirve como evidencia de que rechaza mensajes falsos).
+### Medición con firma inválida: la API responde 401
 POST {{api}}/api/mediciones
 Content-Type: application/json
 X-Nodo: N3

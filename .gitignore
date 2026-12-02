@@ -7,3 +7,4 @@ obj/
 # Secretos y binarios
 secretos.json
 cloudflared.exe
+secretos.h

@@ -5,7 +5,7 @@ using InsuTrack.Entities;
 namespace InsuTrack.Business;
 
 /// <summary>
-/// Reglas para las alertas que avisa un nodo por HTTP (inicio y fin).
+/// Reglas de negocio para las alertas que manda un nodo por HTTP.
 /// </summary>
 public class EventoService
 {
@@ -19,7 +19,7 @@ public class EventoService
     }
 
     /// <summary>
-    /// "inicio" abre la alerta y "fin" la cierra. Regresa el id del evento (null si no había nada que cerrar).
+    /// Abre o cierra una alerta firmada por el nodo y regresa el id del evento.
     /// </summary>
     public async Task<int?> GuardarDesdeNodoAsync(string? nodoEncabezado, string? firma, string cuerpo)
     {

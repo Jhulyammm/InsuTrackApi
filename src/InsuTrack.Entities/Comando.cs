@@ -32,7 +32,10 @@ public class Comando
     [JsonPropertyName("respondido_at")]
     public DateTime? RespondidoAt { get; set; }
 
-    // Lo que se publica en MQTT (no se guarda en la base).
+    // Se publican por MQTT; no se guardan en la base.
+    [JsonPropertyName("respuesta")]
+    public string? Respuesta { get; set; }
+
     [JsonPropertyName("topico")]
     public string? Topico { get; set; }
 
