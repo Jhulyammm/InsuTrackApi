@@ -68,6 +68,33 @@ public class EventoService
         throw new ArgumentException("El estado debe ser 'inicio' o 'fin'.");
     }
 
+    /// <summary>
+    /// Cierra todas las alertas abiertas de un nodo y regresa sus ids.
+    /// </summary>
+    public async Task<List<int>> CerrarAbiertasAsync(string nodo)
+    {
+        var cerradas = new List<int>();
+        if (!ReglasNodos.Alertas.TryGetValue(nodo, out string[]? tipos))
+        {
+            return cerradas;
+        }
+
+        foreach (string tipo in tipos)
+        {
+            // sp_cerrar_evento cierra la más reciente de ese tipo; se repite por si quedó más de una
+            for (int vuelta = 0; vuelta < 10; vuelta++)
+            {
+                int? id = await _repository.CerrarAsync(new Evento { Nodo = nodo, Tipo = tipo });
+                if (id == null)
+                {
+                    break;
+                }
+                cerradas.Add(id.Value);
+            }
+        }
+        return cerradas;
+    }
+
     public async Task<List<Evento>> ListarAsync(int limite)
     {
         if (limite < 1 || limite > 200)

@@ -81,6 +81,12 @@ public class DatosEnVivo
                 Unidad = unidad,
                 Hora = DateTime.Now
             };
+
+            // Si el broker avisó "offline" pero la placa sigue mandando lecturas firmadas, el aviso llegó tarde.
+            if (_estados.TryGetValue(nodo, out string? estado) && estado == "offline")
+            {
+                _estados[nodo] = "online";
+            }
             _ultimoContacto[nodo] = DateTime.Now;
             _mensajesVivo++;
         }

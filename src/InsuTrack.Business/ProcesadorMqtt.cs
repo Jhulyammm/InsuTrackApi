@@ -11,12 +11,14 @@ public class ProcesadorMqtt
     private readonly LlavesNodos _llaves;
     private readonly DatosEnVivo _enVivo;
     private readonly ComandoService _comandos;
+    private readonly EventoService _eventos;
 
-    public ProcesadorMqtt(LlavesNodos llaves, DatosEnVivo enVivo, ComandoService comandos)
+    public ProcesadorMqtt(LlavesNodos llaves, DatosEnVivo enVivo, ComandoService comandos, EventoService eventos)
     {
         _llaves = llaves;
         _enVivo = enVivo;
         _comandos = comandos;
+        _eventos = eventos;
     }
 
     /// <summary>
@@ -107,6 +109,17 @@ public class ProcesadorMqtt
         if (tipo == "estado")
         {
             _enVivo.GuardarEstado(nodo, texto, contactoNuevo: !retenido);
+
+            // "online" quiere decir que la placa no ha tenido ninguna alerta desde que arrancó.
+            // Si en la base sigue abierta una alerta suya, quedó de antes de un reinicio y ya no es cierta.
+            if (!retenido && texto == "online")
+            {
+                List<int> cerradas = await _eventos.CerrarAbiertasAsync(nodo);
+                if (cerradas.Count > 0)
+                {
+                    return $"{nodo} estado = online; se cerraron alertas que quedaron abiertas antes del reinicio (id {string.Join(", ", cerradas)})";
+                }
+            }
             return $"{nodo} estado = {texto}{(retenido ? " (retenido)" : "")}";
         }
 
