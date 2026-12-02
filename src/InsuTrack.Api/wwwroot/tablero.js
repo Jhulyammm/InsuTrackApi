@@ -350,21 +350,21 @@ function pintarVeredicto(ahora) {
 
 function dibujarEscala(valor, lim) {
   const min = 0, max = 32, x = v => 12 + (Math.min(max, Math.max(min, v)) - min) / (max - min) * 376;
-  let s = `<rect x="${x(2)}" y="22" width="${x(8) - x(2)}" height="14" fill="rgba(59,158,245,.14)" stroke="#3b9ef5" stroke-width="1.2"/>`;
-  s += `<text x="${x(5)}" y="16" text-anchor="middle" font-size="12.5" font-weight="600" fill="#3b9ef5">producto 2–8 °C</text>`;
+  let s = `<rect x="${x(2)}" y="22" width="${x(8) - x(2)}" height="14" fill="rgba(47,134,232,.14)" stroke="#2f86e8" stroke-width="1.2"/>`;
+  s += `<text x="${x(5)}" y="16" text-anchor="middle" font-size="12.5" font-weight="600" fill="#2f86e8">producto 2–8 °C</text>`;
   if (lim.demo) {
-    s += `<rect x="${x(lim.min)}" y="22" width="${x(lim.max) - x(lim.min)}" height="14" fill="none" stroke="#ededed" stroke-width="1.2" stroke-dasharray="4 3"/>`;
-    s += `<text x="${(x(lim.min) + x(lim.max)) / 2}" y="16" text-anchor="middle" font-size="12.5" fill="#a1a1aa">demo ${lim.min}–${lim.max} °C</text>`;
+    s += `<rect x="${x(lim.min)}" y="22" width="${x(lim.max) - x(lim.min)}" height="14" fill="none" stroke="#18181b" stroke-width="1.2" stroke-dasharray="4 3"/>`;
+    s += `<text x="${(x(lim.min) + x(lim.max)) / 2}" y="16" text-anchor="middle" font-size="12.5" fill="#52525b">demo ${lim.min}–${lim.max} °C</text>`;
   }
-  s += `<line x1="${x(min)}" y1="36" x2="${x(max)}" y2="36" stroke="#ededed" stroke-width="1.5"/>`;
+  s += `<line x1="${x(min)}" y1="36" x2="${x(max)}" y2="36" stroke="#18181b" stroke-width="1.5"/>`;
   for (let v = min; v <= max; v += 2) {
     const largo = v % 4 === 0;
-    s += `<line x1="${x(v)}" y1="36" x2="${x(v)}" y2="${largo ? 42 : 39}" stroke="#ededed" stroke-width="1"/>`;
-    if (largo) s += `<text x="${x(v)}" y="54" text-anchor="middle" font-size="12.5" fill="#a1a1aa">${v}</text>`;
+    s += `<line x1="${x(v)}" y1="36" x2="${x(v)}" y2="${largo ? 42 : 39}" stroke="#18181b" stroke-width="1"/>`;
+    if (largo) s += `<text x="${x(v)}" y="54" text-anchor="middle" font-size="12.5" fill="#52525b">${v}</text>`;
   }
   if (valor !== null && Number.isFinite(valor)) {
     const fuera = valor > lim.max || valor < lim.min;
-    const c = fuera ? "#f2495c" : "#ededed";
+    const c = fuera ? "#dc2626" : "#18181b";
     s += `<line x1="${x(valor)}" y1="20" x2="${x(valor)}" y2="38" stroke="${c}" stroke-width="3"/>`;
     s += `<path d="M${x(valor) - 6} 10h12l-6 9z" fill="${c}"/>`;
   }
@@ -416,7 +416,7 @@ function historiaChica(riesgo) {
   const variable = riesgo.variables[0];
   const puntos = historias[`${riesgo.nodo}|${variable}`] || [];
   const W = 150, H = 36;
-  if (puntos.length < 2) return `<svg class="historia" viewBox="0 0 ${W} ${H}" aria-hidden="true"><line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" stroke="rgba(59,158,245,.18)" stroke-dasharray="3 4"/></svg>`;
+  if (puntos.length < 2) return `<svg class="historia" viewBox="0 0 ${W} ${H}" aria-hidden="true"><line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" stroke="rgba(47,134,232,.18)" stroke-dasharray="3 4"/></svg>`;
   const valores = puntos.map(p => p.valor);
   let min = Math.min(...valores), max = Math.max(...valores);
   const siNo = VARIABLES_SI_NO.includes(variable);
@@ -428,13 +428,13 @@ function historiaChica(riesgo) {
   const x = i => i * W / (puntos.length - 1);
   const y = v => 3 + (1 - (v - min) / (max - min)) * (H - 6);
   let s = "";
-  if (variable === "temperatura") s += `<rect x="0" y="${y(LIMITES_TEMPERATURA.max)}" width="${W}" height="${y(LIMITES_TEMPERATURA.min) - y(LIMITES_TEMPERATURA.max)}" fill="rgba(59,158,245,.07)"/>`;
+  if (variable === "temperatura") s += `<rect x="0" y="${y(LIMITES_TEMPERATURA.max)}" width="${W}" height="${y(LIMITES_TEMPERATURA.min) - y(LIMITES_TEMPERATURA.max)}" fill="rgba(47,134,232,.07)"/>`;
   const trazo = siNo
     ? puntos.map((p, i) => (i === 0 ? `${x(0)},${y(p.valor)}` : `${x(i).toFixed(1)},${y(puntos[i - 1].valor)} ${x(i).toFixed(1)},${y(p.valor)}`)).join(" ")
     : puntos.map((p, i) => `${x(i).toFixed(1)},${y(p.valor).toFixed(1)}`).join(" ");
-  s += `<polyline fill="none" stroke="#3b9ef5" stroke-width="2" stroke-linejoin="round" points="${trazo}"/>`;
+  s += `<polyline fill="none" stroke="#2f86e8" stroke-width="2" stroke-linejoin="round" points="${trazo}"/>`;
   if (variable === "temperatura") {
-    puntos.forEach((p, i) => { if (p.valor > LIMITES_TEMPERATURA.max || p.valor < LIMITES_TEMPERATURA.min) s += `<circle cx="${x(i)}" cy="${y(p.valor)}" r="2.5" fill="#f2495c"/>`; });
+    puntos.forEach((p, i) => { if (p.valor > LIMITES_TEMPERATURA.max || p.valor < LIMITES_TEMPERATURA.min) s += `<circle cx="${x(i)}" cy="${y(p.valor)}" r="2.5" fill="#dc2626"/>`; });
   }
   return `<svg class="historia" viewBox="0 0 ${W} ${H}" role="img" aria-label="${puntos.length} lecturas guardadas de ${nombre(variable)}">${s}</svg>`;
 }
@@ -481,30 +481,30 @@ function dibujarGrafica(puntos) {
 
   let s = "";
   if (esTemp) {
-    s += `<rect x="${m.izq}" y="${y(LIMITES_TEMPERATURA.max)}" width="${ancho - m.izq - m.der}" height="${y(LIMITES_TEMPERATURA.min) - y(LIMITES_TEMPERATURA.max)}" fill="rgba(59,158,245,.05)"/>`;
+    s += `<rect x="${m.izq}" y="${y(LIMITES_TEMPERATURA.max)}" width="${ancho - m.izq - m.der}" height="${y(LIMITES_TEMPERATURA.min) - y(LIMITES_TEMPERATURA.max)}" fill="rgba(47,134,232,.05)"/>`;
     for (const l of [LIMITES_TEMPERATURA.max, LIMITES_TEMPERATURA.min]) {
-      s += `<line x1="${m.izq}" x2="${ancho - m.der}" y1="${y(l)}" y2="${y(l)}" stroke="#3b9ef5" stroke-opacity=".45" stroke-dasharray="5 5"/>`;
+      s += `<line x1="${m.izq}" x2="${ancho - m.der}" y1="${y(l)}" y2="${y(l)}" stroke="#2f86e8" stroke-opacity=".45" stroke-dasharray="5 5"/>`;
     }
-    s += `<text x="${m.izq + 6}" y="${y(LIMITES_TEMPERATURA.max) - 6}" font-size="11.5" fill="#3b9ef5">límite ${LIMITES_TEMPERATURA.max} °C</text>`;
-    s += `<text x="${m.izq + 6}" y="${y(LIMITES_TEMPERATURA.min) + 15}" font-size="11.5" fill="#3b9ef5">límite ${LIMITES_TEMPERATURA.min} °C</text>`;
+    s += `<text x="${m.izq + 6}" y="${y(LIMITES_TEMPERATURA.max) - 6}" font-size="11.5" fill="#2f86e8">límite ${LIMITES_TEMPERATURA.max} °C</text>`;
+    s += `<text x="${m.izq + 6}" y="${y(LIMITES_TEMPERATURA.min) + 15}" font-size="11.5" fill="#2f86e8">límite ${LIMITES_TEMPERATURA.min} °C</text>`;
   }
   const pasoIdeal = (vMax - vMin) / 4;
   const paso = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(p => p >= pasoIdeal) || pasoIdeal;
   for (let v = Math.ceil(vMin / paso) * paso; v <= vMax + 1e-9; v += paso) {
-    s += `<line x1="${m.izq}" x2="${ancho - m.der}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(59,158,245,.08)"/>`;
+    s += `<line x1="${m.izq}" x2="${ancho - m.der}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(47,134,232,.08)"/>`;
     s += `<text x="${m.izq - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12.5" fill="#71717a">${v.toFixed(paso < 1 ? 1 : 0)}</text>`;
   }
   const etiqueta = texto => (tMax - tMin > 20 * 3600000 ? fechaCorta(texto) + " " : "") + hora(texto);
   s += `<text x="${m.izq}" y="${alto - 8}" font-size="12.5" fill="#71717a">${etiqueta(puntos[0].recibido_at)}</text>`;
   s += `<text x="${ancho - m.der}" y="${alto - 8}" text-anchor="end" font-size="12.5" fill="#71717a">${etiqueta(puntos[puntos.length - 1].recibido_at)}</text>`;
   const trazo = puntos.map((p, k) => `${x(tiempos[k]).toFixed(1)},${y(p.valor).toFixed(1)}`).join(" ");
-  s += `<polygon fill="rgba(59,158,245,.12)" points="${x(tiempos[0]).toFixed(1)},${alto - m.aba} ${trazo} ${x(tiempos[tiempos.length - 1]).toFixed(1)},${alto - m.aba}"/>`;
-  s += `<polyline fill="none" stroke="#3b9ef5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" points="${trazo}"/>`;
+  s += `<polygon fill="rgba(47,134,232,.12)" points="${x(tiempos[0]).toFixed(1)},${alto - m.aba} ${trazo} ${x(tiempos[tiempos.length - 1]).toFixed(1)},${alto - m.aba}"/>`;
+  s += `<polyline fill="none" stroke="#2f86e8" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" points="${trazo}"/>`;
   s += puntos.map((p, k) => {
     const fuera = esTemp && (p.valor > LIMITES_TEMPERATURA.max || p.valor < LIMITES_TEMPERATURA.min);
-    return `<circle cx="${x(tiempos[k])}" cy="${y(p.valor)}" r="${fuera ? 3.5 : 2.2}" fill="${fuera ? "#f2495c" : "#3b9ef5"}" stroke="#111113" stroke-width="2"/>`;
+    return `<circle cx="${x(tiempos[k])}" cy="${y(p.valor)}" r="${fuera ? 3.5 : 2.2}" fill="${fuera ? "#dc2626" : "#2f86e8"}" stroke="#ffffff" stroke-width="2"/>`;
   }).join("");
-  s += `<line id="guia" y1="${m.arr}" y2="${alto - m.aba}" stroke="#ededed" stroke-opacity=".5" visibility="hidden"/>`;
+  s += `<line id="guia" y1="${m.arr}" y2="${alto - m.aba}" stroke="#18181b" stroke-opacity=".5" visibility="hidden"/>`;
   s += `<rect id="zona" x="${m.izq}" y="0" width="${ancho - m.izq - m.der}" height="${alto}" fill="transparent"/>`;
 
   caja.innerHTML = `<svg width="${ancho}" height="${alto}" viewBox="0 0 ${ancho} ${alto}" role="img" aria-label="${esc(nombre(variableElegida))} del ${elegido.nodo}, ${puntos.length} lecturas guardadas">${s}</svg><div class="tooltip" id="tooltip"></div>`;
@@ -539,25 +539,25 @@ function pintarNodos(ahora) {
 function pintarFlujo() {
   const n = x => Number(x).toLocaleString("es-MX");
   const guardadas = tablero.indicadores.mediciones_guardadas_24h;
-  const caja = (x, texto) => `<rect x="${x}" y="64" width="76" height="44" rx="2" fill="#111113" stroke="#3b9ef5" stroke-opacity=".6"/>
-    <text x="${x + 38}" y="91" text-anchor="middle" font-size="15" font-weight="600" fill="#ededed">${texto}</text>`;
-  const etiqueta = (x, y, numero, texto, anclaje = "middle") => `<text x="${x}" y="${y}" text-anchor="${anclaje}" font-size="14" fill="#a1a1aa"><tspan font-size="17" font-weight="700" fill="#ededed">${numero}</tspan> ${texto}</text>`;
+  const caja = (x, texto) => `<rect x="${x}" y="64" width="76" height="44" rx="2" fill="#ffffff" stroke="#2f86e8" stroke-opacity=".6"/>
+    <text x="${x + 38}" y="91" text-anchor="middle" font-size="15" font-weight="600" fill="#18181b">${texto}</text>`;
+  const etiqueta = (x, y, numero, texto, anclaje = "middle") => `<text x="${x}" y="${y}" text-anchor="${anclaje}" font-size="14" fill="#52525b"><tspan font-size="17" font-weight="700" fill="#18181b">${numero}</tspan> ${texto}</text>`;
   document.getElementById("flujo").innerHTML = `
     <svg viewBox="0 0 370 180" role="img" aria-label="${n(tablero.mensajes_vivo)} mensajes en vivo por MQTT en HiveMQ, ${n(guardadas)} lecturas guardadas en 24 h, ${n(tablero.mensajes_rechazados)} rechazadas"
          font-family="Segoe UI, sans-serif">
-      <defs><marker id="punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9" fill="none" stroke="#3b9ef5" stroke-width="1.6"/></marker></defs>
+      <defs><marker id="punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9" fill="none" stroke="#2f86e8" stroke-width="1.6"/></marker></defs>
       ${caja(2, "5 nodos")}${caja(147, "API .NET")}${caja(292, "MySQL")}
-      <line x1="80" y1="74" x2="145" y2="74" stroke="#3b9ef5" stroke-width="1.6" marker-end="url(#punta)"/>
-      <line x1="80" y1="98" x2="145" y2="98" stroke="#3b9ef5" stroke-width="1.6" marker-end="url(#punta)"/>
-      <line x1="225" y1="86" x2="290" y2="86" stroke="#3b9ef5" stroke-width="1.6" marker-end="url(#punta)"/>
+      <line x1="80" y1="74" x2="145" y2="74" stroke="#2f86e8" stroke-width="1.6" marker-end="url(#punta)"/>
+      <line x1="80" y1="98" x2="145" y2="98" stroke="#2f86e8" stroke-width="1.6" marker-end="url(#punta)"/>
+      <line x1="225" y1="86" x2="290" y2="86" stroke="#2f86e8" stroke-width="1.6" marker-end="url(#punta)"/>
       ${etiqueta(4, 22, n(tablero.mensajes_vivo), "en vivo · MQTT (HiveMQ)", "start")}
-      <line x1="112" y1="30" x2="112" y2="70" stroke="#a1a1aa" stroke-opacity=".5" stroke-dasharray="2 3"/>
+      <line x1="112" y1="30" x2="112" y2="70" stroke="#52525b" stroke-opacity=".5" stroke-dasharray="2 3"/>
       ${etiqueta(366, 52, n(guardadas), "guardadas", "end")}
       ${etiqueta(112, 128, n(guardadas), "HTTPS")}
-      <line x1="200" y1="110" x2="200" y2="128" stroke="#a1a1aa" stroke-width="1.2"/>
+      <line x1="200" y1="110" x2="200" y2="128" stroke="#52525b" stroke-width="1.2"/>
       ${etiqueta(207, 146, n(tablero.mensajes_rechazados), "rechazados", "start")}
-      <path d="M172 110 V172 H40 V112" fill="none" stroke="#3b9ef5" stroke-opacity=".7" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#punta)"/>
-      <text x="98" y="161" text-anchor="middle" font-size="14" fill="#a1a1aa">comandos firmados</text>
+      <path d="M172 110 V172 H40 V112" fill="none" stroke="#2f86e8" stroke-opacity=".7" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#punta)"/>
+      <text x="98" y="161" text-anchor="middle" font-size="14" fill="#52525b">comandos firmados</text>
     </svg>`;
 }
 
