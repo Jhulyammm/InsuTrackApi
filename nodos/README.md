@@ -40,7 +40,7 @@ El N5 usa los pines y la calibración de la placa de Jimena: factor 410, peso es
 
 | Nodo | Alerta | Al arrancar | Se cambia con `limite` |
 |---|---|---|---|
-| N1 | Temperatura fuera de rango | 18–25 °C en la demo (`MODO_DEMO`); 2–8 °C real | Temperatura máxima, hasta 60 °C |
+| N1 | Temperatura fuera de rango | 2–25 °C en la demo (`MODO_DEMO`); 2–8 °C real | Temperatura máxima, hasta 60 °C |
 | N2 | Tapa abierta | 30 s | De 3 a 600 s |
 | N3 | Golpe / inclinación | 2 g / 45° | Inclinación, de 10 a 90° |
 | N4 | Luz adentro | 35 ADC | De 15 a 1000 |

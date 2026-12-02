@@ -1,5 +1,8 @@
-// Nodo 1 - Temperatura y humedad
+// Nodo 1 - Temperatura y humedad (Caro)
 // DHT11 en D2; ventilador por relevador en D7 y LED rojo en D1.
+// La lectura del sensor y el control de los actuadores vienen del código de Caro
+// (leerSensor y controlarTemperatura). La conexión con Wi-Fi, MQTT y la API es la
+// misma en los 5 nodos.
 
 #include <ESP8266WiFi.h>
 #include <WiFiClient.h>
@@ -22,7 +25,7 @@ const char* TOPIC_ESTADO     = "insutrack/equipo/N1/estado";
 const char* TOPIC_COMANDO    = "insutrack/equipo/N1/comando";
 const char* TOPIC_RESPUESTA  = "insutrack/equipo/N1/respuesta";
 
-const bool MODO_DEMO = true;   // true: latido cada 30 s y límites de prueba
+const bool MODO_DEMO = true;   // true: latido cada 30 s y máximo de prueba (25 C)
 
 const unsigned long INTERVALO_LECTURA_MS = 2000;    // el DHT11 se lee máximo 1 vez por segundo
 const unsigned long INTERVALO_VIVO_MS = 5000;
@@ -35,9 +38,10 @@ const unsigned long INTERVALO_RECONEXION_MS = 10000;
 #define PIN_VENTILADOR D7   // relevador del ventilador, activo en LOW
 #define PIN_LED_ROJO D1     // LED rojo: temperatura baja
 
-// Rango de la insulina: 2 a 8 C (18 a 25 C en demo)
-const float TEMP_MIN = MODO_DEMO ? 18.0 : 2.0;
-float TEMP_MAX = MODO_DEMO ? 25.0 : 8.0;   // se cambia con el comando limite
+// CAMBIAR SOLO ESTOS VALORES PARA LAS PRUEBAS
+// RANGO REAL DE LA INSULINA: 2 A 8 °C
+const float TEMP_MIN = 2.0;
+float TEMP_MAX = MODO_DEMO ? 25.0 : 8.0;   // también se cambia con el comando limite
 const float CAMBIO_MINIMO_TEMP = 0.5;   // C
 const float CAMBIO_MINIMO_HUM = 3.0;    // %
 
@@ -452,76 +456,99 @@ void mantenerMQTT() {
   }
 }
 
+bool ventiladorPrendido = false;
+bool ledRojoPrendido = false;
+
 // on/off fuerzan el ventilador; en auto lo decide la temperatura
 void aplicarVentilador(bool encendidoAutomatico) {
   bool encender = encendidoAutomatico;
   if (modoActuador == "on") encender = true;
   if (modoActuador == "off") encender = false;
-  digitalWrite(PIN_VENTILADOR, encender ? LOW : HIGH);
+  ventiladorPrendido = encender;
+  digitalWrite(PIN_VENTILADOR, encender ? LOW : HIGH);   // EL RELEVADOR ES ACTIVO EN LOW
 }
 
 // LED rojo: temperatura baja; identificar lo hace parpadear a 4 Hz (el ventilador no se toca)
 void aplicarLedRojo(bool encendidoAutomatico) {
   bool encender = encendidoAutomatico;
   if (millis() < identificarHasta) encender = (millis() / 125) % 2;
+  ledRojoPrendido = encender;
   digitalWrite(PIN_LED_ROJO, encender ? HIGH : LOW);
 }
 
-// Lectura del sensor y control de actuadores
-void procesarNodo() {
+// Cómo quedaron los actuadores (el comando actuador puede forzar el ventilador)
+void imprimirActuadores() {
+  Serial.println(ventiladorPrendido ? "Ventilador: ON" : "Ventilador: OFF");
+  Serial.println(ledRojoPrendido ? "LED rojo: ON" : "LED rojo: OFF");
+}
+
+// LEE TEMPERATURA Y HUMEDAD DEL DHT11
+// Si la lectura falla se quedan los últimos valores buenos
+bool leerSensor() {
   float t = dht.readTemperature();
   float h = dht.readHumidity();
 
   if (isnan(t) || isnan(h)) {
-    lecturaValida = false;
-    Serial.println("Error al leer el sensor");
-    return;
+    Serial.println("Error al leer DHT11");
+    return false;
   }
 
-  lecturaValida = true;
   temperatura = t;
   humedad = h;
 
   Serial.print("Temperatura: ");
   Serial.print(temperatura);
-  Serial.print(" C | Humedad: ");
+  Serial.println(" C");
+
+  Serial.print("Humedad: ");
   Serial.print(humedad);
   Serial.println(" %");
 
-  String nuevaAlerta;
+  return true;
+}
+
+// CONTROLA EL VENTILADOR Y EL LED SEGÚN LA TEMPERATURA
+// Regresa la alerta: normal, temperatura_alta o temperatura_baja
+String controlarTemperatura() {
+
+  // ARRIBA DEL MÁXIMO: VENTILADOR PRENDIDO
   if (temperatura > TEMP_MAX) {
-    nuevaAlerta = "temperatura_alta";
-  } else if (temperatura < TEMP_MIN) {
-    nuevaAlerta = "temperatura_baja";
-  } else {
-    nuevaAlerta = "normal";
+    aplicarVentilador(true);
+    aplicarLedRojo(false);
+    Serial.println("ALERTA: TEMPERATURA ALTA");
+    imprimirActuadores();
+    return "temperatura_alta";
   }
 
-  aplicarVentilador(nuevaAlerta == "temperatura_alta");
-  aplicarLedRojo(nuevaAlerta == "temperatura_baja");
-
-  if (nuevaAlerta != alertaActual) {
-    publicarEstado(nuevaAlerta == "normal" ? String("normal") : "alerta:" + nuevaAlerta);
-    // cierra la alerta anterior y abre la nueva
-    if (alertaActual != "normal") {
-      Serial.println("Fin de la alerta: " + alertaActual);
-      enviarEvento(alertaActual, "fin", temperatura, "volvio al rango " + String(TEMP_MIN, 1) + " a " + String(TEMP_MAX, 1) + " C");
-    }
-    if (nuevaAlerta == "temperatura_alta") {
-      Serial.println("ALERTA: Temperatura alta | Ventilador: ON");
-      enviarEvento(nuevaAlerta, "inicio", temperatura, "limite " + String(TEMP_MAX, 1) + " C");
-    } else if (nuevaAlerta == "temperatura_baja") {
-      Serial.println("ALERTA: Temperatura baja | Ventilador: OFF");
-      enviarEvento(nuevaAlerta, "inicio", temperatura, "limite " + String(TEMP_MIN, 1) + " C");
-    }
-    alertaActual = nuevaAlerta;
-    enviarTemperatura("alerta");
-  } else if (fabs(temperatura - ultimaTempEnviada) >= CAMBIO_MINIMO_TEMP) {
-    enviarTemperatura("cambio");
+  // ABAJO DEL MÍNIMO: LED ROJO PRENDIDO
+  if (temperatura < TEMP_MIN) {
+    aplicarVentilador(false);
+    aplicarLedRojo(true);
+    Serial.println("ALERTA: TEMPERATURA BAJA");
+    imprimirActuadores();
+    return "temperatura_baja";
   }
 
-  if (fabs(humedad - ultimaHumEnviada) >= CAMBIO_MINIMO_HUM) {
-    enviarHumedad("cambio");
+  // DENTRO DEL RANGO: TODO APAGADO
+  aplicarVentilador(false);
+  aplicarLedRojo(false);
+  Serial.println("Temperatura normal");
+  imprimirActuadores();
+  return "normal";
+}
+
+// Al cambiar de alerta: estado retenido por MQTT y eventos de fin e inicio a la API
+void avisarCambioDeAlerta(const String& nuevaAlerta) {
+  publicarEstado(nuevaAlerta == "normal" ? String("normal") : "alerta:" + nuevaAlerta);
+  // cierra la alerta anterior y abre la nueva
+  if (alertaActual != "normal") {
+    Serial.println("Fin de la alerta: " + alertaActual);
+    enviarEvento(alertaActual, "fin", temperatura, "volvio al rango " + String(TEMP_MIN, 1) + " a " + String(TEMP_MAX, 1) + " C");
+  }
+  if (nuevaAlerta == "temperatura_alta") {
+    enviarEvento(nuevaAlerta, "inicio", temperatura, "limite " + String(TEMP_MAX, 1) + " C");
+  } else if (nuevaAlerta == "temperatura_baja") {
+    enviarEvento(nuevaAlerta, "inicio", temperatura, "limite " + String(TEMP_MIN, 1) + " C");
   }
 }
 
@@ -542,6 +569,8 @@ void setup() {
   client.setSocketTimeout(3);   // segundos máximos esperando respuesta del broker
   client.setCallback(callback);
   client.setBufferSize(512);  // el mensaje firmado no cabe en los 256 bytes de fábrica
+
+  Serial.println("Nodo N1 listo");
 }
 
 void loop() {
@@ -550,9 +579,27 @@ void loop() {
   vaciarCola();
   unsigned long ahora = millis();
 
+  // LEE EL SENSOR CADA 2 SEGUNDOS
   if (ahora - ultimaLectura >= INTERVALO_LECTURA_MS) {
     ultimaLectura = ahora;
-    procesarNodo();
+    lecturaValida = leerSensor();
+
+    if (lecturaValida) {
+      String nuevaAlerta = controlarTemperatura();
+
+      // SI CAMBIA ENTRE NORMAL, ALTA O BAJA,
+      // GUARDA INMEDIATAMENTE LA MEDICIÓN
+      if (nuevaAlerta != alertaActual) {
+        avisarCambioDeAlerta(nuevaAlerta);
+        alertaActual = nuevaAlerta;
+        enviarTemperatura("alerta");
+        enviarHumedad("alerta");
+      } else {
+        // sin cambio de alerta: solo si el valor se movió lo suficiente
+        if (fabs(temperatura - ultimaTempEnviada) >= CAMBIO_MINIMO_TEMP) enviarTemperatura("cambio");
+        if (fabs(humedad - ultimaHumEnviada) >= CAMBIO_MINIMO_HUM) enviarHumedad("cambio");
+      }
+    }
   }
 
   // identificar: el LED se refresca en cada vuelta y vuelve a lo normal al terminar
@@ -563,14 +610,14 @@ void loop() {
 
   if (!lecturaValida) return;
 
-  // telemetría en vivo (no se guarda)
+  // MANDA TEMPERATURA Y HUMEDAD POR MQTT CADA 5 SEGUNDOS (en vivo, no se guarda)
   if (ahora - ultimoVivo >= INTERVALO_VIVO_MS) {
     ultimoVivo = ahora;
     publicarVivo("DHT11", "temperatura", temperatura, "C");
     publicarVivo("DHT11", "humedad", humedad, "%");
   }
 
-  // latido a la API
+  // SI LLEVA 30 S SIN MANDAR NADA, GUARDA TEMPERATURA Y HUMEDAD EN LA API (latido)
   if (millis() - ultimoEnvioHttp >= LATIDO_MS) {
     enviarTemperatura("latido");
     enviarHumedad("latido");
