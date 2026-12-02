@@ -37,8 +37,8 @@ const bool LED_ANODO_COMUN = false;
 const bool MODO_CALIBRACION = false;
 
 float FACTOR_CALIBRACION = 410.0;
-float pesoEsperado_g = 200.0;
-float TOLERANCIA_G = 10.0;   // se cambia con el comando limite
+float pesoEsperado_g = 110.0;   // peso correcto: de 70 a 150 g (110 ± 40)
+float TOLERANCIA_G = 40.0;      // se cambia con el comando limite
 const float RANGO_ESTABLE_G = 15.0;
 const int MUESTRAS = 10;
 const float CAMBIO_MINIMO_G = 20.0;

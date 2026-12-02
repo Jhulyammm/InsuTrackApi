@@ -34,7 +34,7 @@ Un sketch por nodo (NodeMCU ESP8266). Todos siguen el mismo contrato con la API 
 | N4 | Fotorresistencia en A0 (divisor) | LED en D5 |
 | N5 | HX711: DT D5, SCK D4 | LED RGB: R D1, G D7, B D2 |
 
-El N5 usa los pines y la calibración de la placa de Jimena: factor 410, peso esperado 200 g y lectura estable si varía menos de 15 g. Si cambia la celda, se vuelve a calibrar `FACTOR_CALIBRACION`.
+El N5 usa los pines y la calibración de la placa de Jimena: factor 410, peso correcto de 70 a 150 g (esperado 110 g ± 40) y lectura estable si varía menos de 15 g. Si cambia la celda, se vuelve a calibrar `FACTOR_CALIBRACION`.
 
 ## Límites de alerta
 
@@ -44,7 +44,7 @@ El N5 usa los pines y la calibración de la placa de Jimena: factor 410, peso es
 | N2 | Tapa abierta | 30 s | De 3 a 600 s |
 | N3 | Golpe / inclinación | 2 g / 45° | Inclinación, de 10 a 90° |
 | N4 | Luz adentro | 35 ADC | De 15 a 1000 |
-| N5 | Peso distinto al esperado | ±10 g | De 1 a 1000 g |
+| N5 | Peso fuera de 70–150 g | 110 g ± 40 g | Tolerancia, de 1 a 1000 g |
 
 ## Cómo usarlo
 

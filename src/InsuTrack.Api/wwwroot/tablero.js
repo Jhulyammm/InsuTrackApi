@@ -32,7 +32,7 @@ const LIMITE_NODO = {
   N2: { unidad: "s con la tapa abierta", inicial: 30 },
   N3: { unidad: "grados de inclinación", inicial: 45 },
   N4: { unidad: "ADC de luz (15 o más)", inicial: 35 },
-  N5: { unidad: "g de tolerancia", inicial: 10 }
+  N5: { unidad: "g de tolerancia", inicial: 40 }
 };
 const VARIABLES_SI_NO = ["tapa_abierta", "movimiento"];
 const DECIMALES = { temperatura: 1, humedad: 0, aceleracion: 2, inclinacion: 0, luz_adc: 0, peso: 0 };
@@ -46,7 +46,7 @@ const INFO_NODO = {
   N2: { responsable: "Andrés", sensor: "Botón de tapa en D5 y PIR en D6", actuador: "LED RGB en D1, D2 y D7", alerta: "Tapa abierta más de 30 s", mac: "30:83:98:86:04:44" },
   N3: { responsable: "Jhulyam", sensor: "ADXL345 por I2C · SDA D2, SCL D1", actuador: "Buzzer en D5", alerta: "Golpe de más de 2 g o inclinación de más de 45°", mac: "BC:DD:C2:24:6A:32" },
   N4: { responsable: "Dani", sensor: "Fotorresistencia en A0", actuador: "LED en D5", alerta: "Luz de más de 35 ADC dentro de la caja", mac: "08:3A:8D:D3:83:EB" },
-  N5: { responsable: "Jimena", sensor: "Celda de carga con HX711 · DT D5, SCK D4", actuador: "LED RGB", alerta: "Diferencia de más de 10 g contra el peso esperado", mac: "30:83:98:86:2B:77" }
+  N5: { responsable: "Jimena", sensor: "Celda de carga con HX711 · DT D5, SCK D4", actuador: "LED RGB", alerta: "Peso fuera de 70 a 150 g (110 g ± 40)", mac: "30:83:98:86:2B:77" }
 };
 
 let vista = "resumen";

@@ -2,7 +2,7 @@
 // Usa los datos y las funciones de tablero.js (tablero, historias, RIESGOS, elegir, estadoNodo...).
 
 const LIMITE_GOLPE_G = 2;
-const PESO_ESPERADO_G = 200;
+const PESO_ESPERADO_G = 110;
 
 const MEDIDORES = [
   { id: "temperatura", clave: "temperatura", nodo: "N1", variable: "temperatura", nombre: "Temperatura" },
@@ -111,9 +111,9 @@ function datosMedidor(m, nodo, l) {
     const lim = limiteActual("N4"), max = Math.max(120, lim * 2);
     return { min: 0, max, zonas: [[lim, max]], valor: l ? `${Math.round(v)}<small>ADC</small>` : "—", alerta: !!l && v > lim, pie: `alerta arriba de ${lim} ADC` };
   }
-  const tol = limiteActual("N5"), a = Math.max(60, tol * 4), e = PESO_ESPERADO_G;
+  const tol = limiteActual("N5"), a = Math.max(60, tol * 2.5), e = PESO_ESPERADO_G;
   return { min: e - a, max: e + a, zonas: [[e - a, e - tol], [e + tol, e + a]], valor: l ? `${Math.round(v)}<small>g</small>` : "—",
-    alerta: !!l && Math.abs(v - e) > tol, pie: `esperado ${e} g ± ${tol}` };
+    alerta: !!l && Math.abs(v - e) > tol, pie: `correcto de ${e - tol} a ${e + tol} g` };
 }
 
 function trazaChica(nodo, variable) {
