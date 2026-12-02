@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MQTTnet" Version="5.2.0.1603" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\InsuTrack.Entities\InsuTrack.Entities.csproj" />
+    <ProjectReference Include="..\InsuTrack.Business\InsuTrack.Business.csproj" />
+  </ItemGroup>
+
+  <!-- secretos.json no se entrega: tiene la contraseña de la base y las llaves de los nodos -->
+  <ItemGroup>
+    <None Update="secretos.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
+</Project>

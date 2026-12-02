@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>InsuTrack · Recepción de la cadena de frío</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <header class="barra">
+    <span class="marca">Insu<b>Track</b></span>
+    <span class="contexto" id="contexto">Cadena de frío de insulina</span>
+    <div class="conexiones" aria-live="polite">
+      <span id="chip-mqtt" class="chip">MQTT…</span>
+      <span id="chip-base" class="chip">Base…</span>
+      <span id="chip-hora" class="chip">Conectando con la API…</span>
+    </div>
+  </header>
+
+  <main class="rejilla">
+    <section class="izq">
+      <!-- 1. El veredicto de la carga -->
+      <div class="panel veredicto" id="veredicto" aria-live="polite">
+        <div class="veredicto-texto">
+          <h1 id="veredicto-titulo"><span class="figura"></span><span>Revisando la carga…</span></h1>
+          <p id="veredicto-detalle">Esperando el primer dato de la API.</p>
+        </div>
+        <!-- La pantalla de la caja, como en la portada de la presentación -->
+        <div class="pantalla-bloque">
+          <div class="pantalla" id="pantalla">
+            <div class="pantalla-arriba">
+              <span class="pantalla-nombre">N1 · centro</span>
+              <svg class="wifi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5a13 13 0 0 1 18 0"/><path d="M6.5 13a8 8 0 0 1 11 0"/><path d="M10 16.5a3 3 0 0 1 4 0"/><circle cx="12" cy="19.5" r=".9"/></svg>
+            </div>
+            <span class="pantalla-temp num" id="pantalla-temp">—</span>
+          </div>
+          <p class="pantalla-pie" id="pantalla-rango"></p>
+        </div>
+      </div>
+
+      <!-- 2. Los 5 riesgos de la lámina "El reto" -->
+      <div class="panel riesgos" id="riesgos" role="list" aria-label="Hoja de recepción: los cinco riesgos de la carga"></div>
+
+      <!-- 3. Detalle del riesgo elegido -->
+      <section class="panel detalle" aria-labelledby="detalle-titulo">
+        <div class="detalle-cabeza">
+          <h2 id="detalle-titulo">Detalle</h2>
+          <div class="variables" id="variables" role="group" aria-label="Variable"></div>
+        </div>
+        <div class="grafica" id="grafica"></div>
+        <table class="tabla" id="tabla-detalle"></table>
+      </section>
+    </section>
+
+    <aside class="der">
+      <section class="panel">
+        <h2>Nodos</h2>
+        <table class="tabla" id="tabla-nodos"></table>
+      </section>
+
+      <section class="panel">
+        <h2>Flujo de datos</h2>
+        <div class="cadena" id="flujo"></div>
+        <p class="nota">Por MQTT pasa todo en vivo y no se guarda. A la base solo llega lo representativo, por HTTPS y firmado: alerta, cambio grande, latido o lectura pedida.</p>
+      </section>
+
+      <section class="panel">
+        <h2 id="comandos-titulo">Comandos firmados</h2>
+        <div class="botones" id="botones">
+          <button type="button" class="primario" data-accion="leer_ahora" data-valor="-">Leer ahora</button>
+          <button type="button" data-accion="actuador" data-valor="on">Encender</button>
+          <button type="button" data-accion="actuador" data-valor="off">Apagar</button>
+          <button type="button" data-accion="actuador" data-valor="auto">Automático</button>
+        </div>
+        <p class="mensaje" id="mensaje-comando" role="status"></p>
+        <table class="tabla" id="tabla-comandos"></table>
+      </section>
+
+      <section class="panel">
+        <h2>Alertas</h2>
+        <table class="tabla" id="tabla-alertas"></table>
+      </section>
+
+      <details class="panel config">
+        <summary>Clave del tablero y túnel</summary>
+        <label>Clave del tablero
+          <input type="password" id="clave" autocomplete="off" placeholder="ClaveTablero de secretos.json">
+        </label>
+        <label>URL pública de la API
+          <input type="url" id="url-publica" placeholder="https://xxxx.trycloudflare.com">
+        </label>
+        <button type="button" id="boton-url">Mandar la URL a los 5 nodos</button>
+      </details>
+    </aside>
+  </main>
+
+  <footer>
+    <b>En vivo</b>: último mensaje MQTT del nodo (HiveMQ, no se guarda). <b>Guardado</b>: lectura que el nodo mandó por HTTPS a la API y quedó en MySQL <code>iot_reto</code>.
+    La página pide <code>GET /api/tablero</code> cada 3 s y las gráficas a <code>GET /api/mediciones</code>.
+  </footer>
+
+  <script src="tablero.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# Compilacion
+bin/
+obj/
+.vs/
+*.user
+
+# Secretos y binarios
+secretos.json
+cloudflared.exe

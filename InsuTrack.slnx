@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/InsuTrack.Api/InsuTrack.Api.csproj" />
+    <Project Path="src/InsuTrack.Business/InsuTrack.Business.csproj" />
+    <Project Path="src/InsuTrack.Data/InsuTrack.Data.csproj" />
+    <Project Path="src/InsuTrack.Entities/InsuTrack.Entities.csproj" />
+  </Folder>
+</Solution>
