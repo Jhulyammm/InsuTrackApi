@@ -8,6 +8,7 @@
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 #include <Crypto.h>
+#include <EEPROM.h>              // guarda el contador de comandos
 #include <DHT.h>
 #include "secretos.h"            // WIFI_SSID, WIFI_PASSWORD, API_URL y LLAVE_NODO
 
@@ -26,7 +27,7 @@ const bool MODO_DEMO = true;   // true: latido cada 30 s y límites de prueba
 const unsigned long INTERVALO_LECTURA_MS = 2000;    // el DHT11 se lee máximo 1 vez por segundo
 const unsigned long INTERVALO_VIVO_MS = 5000;
 const unsigned long LATIDO_MS = MODO_DEMO ? 30000 : 300000;  // máximo sin mandar nada a la API
-const unsigned long INTERVALO_RECONEXION_MS = 5000;
+const unsigned long INTERVALO_RECONEXION_MS = 10000;
 
 // Sensor y actuadores
 #define DHTPIN D2
@@ -79,17 +80,22 @@ void setup_wifi() {
   WiFi.mode(WIFI_STA);
   WiFi.setSleepMode(WIFI_MODEM_SLEEP);   // ahorro de energía
   WiFi.setAutoReconnect(true);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);   // no espera: el ESP8266 conecta solo y revisarWiFi() avisa
+}
 
-  while (WiFi.status() != WL_CONNECTED) {
-    delay(500);
-    Serial.print(".");
+bool wifiConectado = false;
+
+// Avisa una sola vez cuando el Wi-Fi se conecta o se pierde
+void revisarWiFi() {
+  bool conectado = (WiFi.status() == WL_CONNECTED);
+  if (conectado == wifiConectado) return;
+  wifiConectado = conectado;
+  if (conectado) {
+    Serial.print("WiFi conectado! IP: ");
+    Serial.println(WiFi.localIP());
+  } else {
+    Serial.println("WiFi desconectado");
   }
-
-  Serial.println();
-  Serial.println("WiFi conectado!");
-  Serial.print("IP address: ");
-  Serial.println(WiFi.localIP());
 }
 
 // firma
@@ -144,9 +150,10 @@ void publicarEstado(const String& texto) {
   Serial.println(texto);
 }
 
-// Cola en RAM de envíos que no salieron por falta de red; se vacía de uno en uno en loop()
+// Cola en RAM de envíos pendientes, en orden de llegada; se vacía de uno en uno en loop()
 const int COLA_MAX = 24;
-const unsigned long INTERVALO_COLA_MS = 5000;
+const unsigned long INTERVALO_COLA_MS = 5000;        // espera tras una falla
+const unsigned long INTERVALO_COLA_RAPIDO_MS = 300;  // espera tras un envío exitoso
 
 struct Pendiente {
   char ruta[16];
@@ -158,6 +165,7 @@ int colaInicio = 0;      // posición del más viejo
 int colaPendientes = 0;
 unsigned long descartadas = 0;
 unsigned long ultimoIntentoCola = 0;
+unsigned long esperaCola = INTERVALO_COLA_MS;
 
 // Guarda ruta y cuerpo tal cual; la firma se calcula al mandar
 void encolar(const char* ruta, const String& cuerpo) {
@@ -175,7 +183,6 @@ void encolar(const char* ruta, const String& cuerpo) {
   strcpy(p.ruta, ruta);
   strcpy(p.cuerpo, cuerpo.c_str());
   colaPendientes++;
-  ultimoIntentoCola = millis();
   Serial.print("[COLA] guardado (");
   Serial.print(colaPendientes);
   Serial.println(" pendientes)");
@@ -197,11 +204,13 @@ int mandarHttp(const char* ruta, const String& cuerpo) {
   String url = apiUrl + ruta;
   if (url.startsWith("https://")) {
     clienteHttps.setInsecure();
+    clienteHttps.setTimeout(3000);
     http.begin(clienteHttps, url);
   } else {
+    clienteHttp.setTimeout(3000);
     http.begin(clienteHttp, url);
   }
-  http.setTimeout(5000);
+  http.setTimeout(3000);
   http.addHeader("Content-Type", "application/json");
   http.addHeader("X-Nodo", NODO_ID);
   http.addHeader("X-Firma", firmar(cuerpo));
@@ -228,22 +237,34 @@ int mandarHttp(const char* ruta, const String& cuerpo) {
   return codigo;
 }
 
-// Manda y, si falla por red, lo deja en la cola
+// Manda y, si falla por red, lo deja en la cola. Con pendientes se forma detrás para no adelantarse
 bool enviarHttp(const char* ruta, const String& cuerpo) {
+  if (colaPendientes > 0) {
+    encolar(ruta, cuerpo);
+    return false;
+  }
   int codigo = mandarHttp(ruta, cuerpo);
   if (codigo == 201) return true;
-  if (fallaDeRed(codigo)) encolar(ruta, cuerpo);
+  if (fallaDeRed(codigo)) {
+    encolar(ruta, cuerpo);
+    ultimoIntentoCola = millis();
+    esperaCola = INTERVALO_COLA_MS;
+  }
   return false;
 }
 
-// Reintenta solo el más viejo, cada 5 s, sin volver a encolarlo
+// Manda solo el más viejo, sin volver a encolarlo: a los 300 ms si el anterior salió, a los 5 s si falló
 void vaciarCola() {
   if (colaPendientes == 0 || WiFi.status() != WL_CONNECTED) return;
-  if (millis() - ultimoIntentoCola < INTERVALO_COLA_MS) return;
+  if (millis() - ultimoIntentoCola < esperaCola) return;
   Pendiente& p = cola[colaInicio];
   int codigo = mandarHttp(p.ruta, String(p.cuerpo));
   ultimoIntentoCola = millis();
-  if (fallaDeRed(codigo)) return;
+  if (fallaDeRed(codigo)) {
+    esperaCola = INTERVALO_COLA_MS;
+    return;
+  }
+  esperaCola = INTERVALO_COLA_RAPIDO_MS;
   colaInicio = (colaInicio + 1) % COLA_MAX;
   colaPendientes--;
   Serial.print(codigo == 201 ? "[COLA] enviado, quedan " : "[COLA] la API lo rechazó, quedan ");
@@ -285,6 +306,25 @@ void enviarEvento(const String& tipo, const char* estado, float valor, const Str
 }
 
 // comandos
+// El contador de comandos sobrevive a reinicios: uint32 en la dirección 0 y la marca "ITK1" en la 4
+const char MARCA_CONTADOR[4] = {'I', 'T', 'K', '1'};
+
+void cargarContador() {
+  char marca[4];
+  uint32_t guardado = 0;
+  EEPROM.get(4, marca);
+  if (memcmp(marca, MARCA_CONTADOR, 4) == 0) EEPROM.get(0, guardado);
+  ultimoContador = guardado;
+  Serial.print("Último contador de comandos: ");
+  Serial.println(ultimoContador);
+}
+
+void guardarContador() {
+  EEPROM.put(0, (uint32_t)ultimoContador);
+  EEPROM.put(4, MARCA_CONTADOR);
+  EEPROM.commit();
+}
+
 // Respuesta: "contador|resultado", salto de línea y firma
 void responderComando(const String& contador, const char* resultado) {
   String texto = contador + "|" + resultado;
@@ -323,6 +363,7 @@ void procesarComando(String mensaje) {
     return;
   }
   ultimoContador = contador;
+  guardarContador();
 
   if (accion == "leer_ahora") {
     pedirLecturaAhora = true;
@@ -352,7 +393,8 @@ void procesarComando(String mensaje) {
   } else if (accion == "diagnostico") {
     String resultado = "ok rssi=" + String(WiFi.RSSI()) + " heap=" + String(ESP.getFreeHeap())
                        + " uptime=" + String(millis() / 1000) + " ip=" + WiFi.localIP().toString()
-                       + " cola=" + String(colaPendientes) + " descartadas=" + String(descartadas);
+                       + " cola=" + String(colaPendientes) + " descartadas=" + String(descartadas)
+                       + " contador=" + String(ultimoContador);
     responderComando(contadorTexto, resultado.c_str());
   } else {
     Serial.println("[COMANDO] rechazado: accion desconocida");
@@ -492,15 +534,18 @@ void setup() {
   pinMode(PIN_LED_ROJO, OUTPUT);
   digitalWrite(PIN_LED_ROJO, LOW);
 
+  EEPROM.begin(16);
+  cargarContador();
   setup_wifi();
 
   client.setServer(mqtt_server, mqtt_port);
+  client.setSocketTimeout(3);   // segundos máximos esperando respuesta del broker
   client.setCallback(callback);
   client.setBufferSize(512);  // el mensaje firmado no cabe en los 256 bytes de fábrica
-  client.setSocketTimeout(2);
 }
 
 void loop() {
+  revisarWiFi();
   mantenerMQTT();
   vaciarCola();
   unsigned long ahora = millis();

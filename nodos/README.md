@@ -21,6 +21,8 @@ Un sketch por nodo (NodeMCU ESP8266). Todos siguen el mismo contrato con la API 
 6. Recibe comandos firmados: `leer_ahora`, `actuador` (`on`, `off`, `auto`), `identificar`, `limite`, `diagnostico` y `api_url`.
 7. **Sin internet:** guarda hasta 24 envíos pendientes en RAM y los reenvía uno cada 5 s al volver la red. La API no duplica una lectura que llega dos veces (mismo `seq` y `uptime_ms`).
 8. Ahorro de energía: el Wi-Fi duerme entre avisos del router (`WIFI_MODEM_SLEEP`). No hay deep sleep porque el nodo tiene que escuchar comandos.
+9. Arranca aunque no haya Wi-Fi: lee y actúa desde el primer momento y se conecta por su lado. Los intentos de conexión esperan como máximo 3 s, para no congelar el actuador.
+10. Guarda en la EEPROM el último contador de comandos, así que después de un reinicio tampoco acepta un comando viejo copiado.
 
 ## Pines
 
@@ -60,6 +62,7 @@ Conectando a MQTT... conectado
 [HTTP OK] id=123 /api/mediciones                 guardada en la base
 [COMANDO] respuesta: 5|ok                        comando firmado recibido
 [COLA] guardado (2 pendientes)                   sin red: se guarda para reenviar
+WiFi desconectado                                se perdió la red; el nodo sigue actuando
 ```
 
 `[HTTP ERROR] codigo=-1`: el nodo no llega a la API (revisa `API_URL` y que la API esté prendida). `codigo=401`: la llave no es la de tu nodo.
